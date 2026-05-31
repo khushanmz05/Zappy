@@ -7,3 +7,5 @@ struct Args {
     std::string name;
     std::string host = "localhost";
 };
+
+Args parseArgs(int ac, char **av);
