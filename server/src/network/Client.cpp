@@ -44,12 +44,12 @@ void Client::setType(ClientType type)
     _type = type;
 }
 
-std::string &Client::input()
+Buffer &Client::input()
 {
     return _input;
 }
 
-std::string &Client::output()
+Buffer &Client::output()
 {
     return _output;
 }

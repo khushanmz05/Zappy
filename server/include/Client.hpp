@@ -1,8 +1,7 @@
 #pragma once
 
+#include "Buffer.hpp"
 #include "ClientType.hpp"
-
-#include <string>
 
 class Client {
 public:
@@ -18,13 +17,13 @@ public:
     ClientType getType() const;
     void setType(ClientType type);
 
-    std::string &input();
-    std::string &output();
+    Buffer &input();
+    Buffer &output();
 
 private:
     int _fd;
     bool _authenticated;
     ClientType _type;
-    std::string _input;
-    std::string _output;
+    Buffer _input;
+    Buffer _output;
 };

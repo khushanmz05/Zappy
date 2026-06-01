@@ -1,6 +1,7 @@
 #include "Server.hpp"
 #include "Socket.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 #include <sys/socket.h>
@@ -74,47 +75,42 @@ void Server::acceptClient()
         return;
     }
     _clients.emplace_back(fd);
-    _clients.back().output() += "WELCOME\n";
+    _clients.back().output().append("WELCOME\n");
     std::cout << "New client connected: " << fd << std::endl;
 }
 
 void Server::readClient(std::size_t index)
 {
     char buffer[1024];
-    ssize_t size = read(_clients[index].getFd(), buffer, sizeof(buffer) - 1);
+    ssize_t size = read(_clients[index].getFd(), buffer, sizeof(buffer));
 
     if (size <= 0) {
         closeClient(index);
         return;
     }
-    buffer[size] = '\0';
-    _clients[index].input() += buffer;
+    _clients[index].input().append(buffer, static_cast<std::size_t>(size));
     processClientLines(_clients[index]);
 }
 
 void Server::writeClient(std::size_t index)
 {
     Client &client = _clients[index];
-    ssize_t size = write(client.getFd(), client.output().c_str(),
+    ssize_t size = write(client.getFd(), client.output().data().c_str(),
         client.output().size());
 
     if (size <= 0) {
         closeClient(index);
         return;
     }
-    client.output().erase(0, size);
+    client.output().consume(static_cast<std::size_t>(size));
 }
 
 void Server::processClientLines(Client &client)
 {
-    std::size_t pos = client.input().find('\n');
+    while (client.input().hasLine()) {
+        std::string line = cleanLine(client.input().popLine());
 
-    while (pos != std::string::npos) {
-        std::string line = client.input().substr(0, pos);
-
-        client.input().erase(0, pos + 1);
-        handleLine(client, cleanLine(line));
-        pos = client.input().find('\n');
+        handleLine(client, line);
     }
 }
 
@@ -124,29 +120,47 @@ void Server::handleLine(Client &client, const std::string &line)
         authenticateClient(client, line);
         return;
     }
-    client.output() += "ko\n";
+    client.output().append("ko\n");
 }
 
 void Server::authenticateClient(Client &client, const std::string &line)
 {
     if (line == "GRAPHIC") {
-        client.setType(ClientType::Gui);
-        client.setAuthenticated(true);
-        client.output() += "msz " + std::to_string(_config.width);
-        client.output() += " " + std::to_string(_config.height) + "\n";
+        authenticateGui(client);
         return;
     }
+    if (authenticateAi(client, line))
+        return;
+    client.output().append("ko\n");
+}
+
+void Server::authenticateGui(Client &client)
+{
+    client.setType(ClientType::Gui);
+    client.setAuthenticated(true);
+    client.output().append("msz ");
+    client.output().append(std::to_string(_config.width));
+    client.output().append(" ");
+    client.output().append(std::to_string(_config.height));
+    client.output().append("\n");
+}
+
+bool Server::authenticateAi(Client &client, const std::string &line)
+{
     for (const auto &team : _config.teams) {
-        if (line == team) {
-            client.setType(ClientType::Ai);
-            client.setAuthenticated(true);
-            client.output() += std::to_string(_config.clientsNb) + "\n";
-            client.output() += std::to_string(_config.width);
-            client.output() += " " + std::to_string(_config.height) + "\n";
-            return;
-        }
+        if (line != team)
+            continue;
+        client.setType(ClientType::Ai);
+        client.setAuthenticated(true);
+        client.output().append(std::to_string(_config.clientsNb));
+        client.output().append("\n");
+        client.output().append(std::to_string(_config.width));
+        client.output().append(" ");
+        client.output().append(std::to_string(_config.height));
+        client.output().append("\n");
+        return true;
     }
-    client.output() += "ko\n";
+    return false;
 }
 
 void Server::closeClient(std::size_t index)
@@ -156,11 +170,10 @@ void Server::closeClient(std::size_t index)
 
 void Server::removeDeadClients()
 {
-    std::vector<Client> alive;
-
-    for (auto &client : _clients) {
-        if (client.isAlive())
-            alive.push_back(std::move(client));
-    }
-    _clients = std::move(alive);
+    _clients.erase(
+        std::remove_if(_clients.begin(), _clients.end(),
+            [](const Client &client) {
+                return !client.isAlive();
+            }),
+        _clients.end());
 }

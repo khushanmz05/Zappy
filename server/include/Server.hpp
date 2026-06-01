@@ -4,6 +4,7 @@
 #include "Config.hpp"
 
 #include <poll.h>
+#include <string>
 #include <vector>
 
 class Server {
@@ -29,6 +30,9 @@ private:
     void processClientLines(Client &client);
     void handleLine(Client &client, const std::string &line);
     void authenticateClient(Client &client, const std::string &line);
+
+    void authenticateGui(Client &client);
+    bool authenticateAi(Client &client, const std::string &line);
 
     void closeClient(std::size_t index);
     void removeDeadClients();
