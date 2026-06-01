@@ -3,6 +3,7 @@
 #include <string>
 #include <unistd.h>
 #include <vector>
+#include <sys/socket.h>
 
 int createServerSocket(int port);
 int setNonBlocking(int fd);
