@@ -30,9 +30,7 @@ stop_server()
 
 build_server()
 {
-    g++ -std=c++17 -Wall -Wextra -Werror \
-        server/Server.cpp common/Socket.cpp \
-        -o zappy_server || fail "server compilation failed"
+    make zappy_server || fail "server compilation failed"
 }
 
 start_server()

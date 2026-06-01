@@ -1,25 +1,26 @@
 CXX		= g++
 CXXFLAGS	= -std=c++17 -Wall -Wextra -Werror
+CPPFLAGS	= -Iserver/include -Icommon/include -Iai
 
 SERVER_NAME	= zappy_server
 GUI_NAME	= zappy_gui
 AI_NAME		= zappy_ai
 
-SERVER_SRC	= server/Server.cpp \
-		  common/Socket.cpp
+SERVER_SRC	= server/src/main.cpp \
+		  server/src/Server.cpp \
+		  server/src/config/Config.cpp \
+		  server/src/network/Client.cpp \
+		  common/src/Socket.cpp
 
 GUI_SRC		= gui/main.cpp \
 			  gui/Core.cpp \
 		  common/Socket.cpp
 
-AI_SRC		= ai/AiProtocol.cpp \
-		  common/Socket.cpp
+AI_SRC		= ai/AiProtocol.cpp
 
 SERVER_OBJ	= $(SERVER_SRC:.cpp=.o)
 GUI_OBJ		= $(GUI_SRC:.cpp=.o)
 AI_OBJ		= $(AI_SRC:.cpp=.o)
-
-GUI_LIBS	= -lsfml-graphics -lsfml-window -lsfml-system
 
 all: $(SERVER_NAME) $(GUI_NAME) $(AI_NAME)
 
@@ -27,13 +28,13 @@ $(SERVER_NAME): $(SERVER_OBJ)
 	$(CXX) $(CXXFLAGS) $(SERVER_OBJ) -o $(SERVER_NAME)
 
 $(GUI_NAME): $(GUI_OBJ)
-	$(CXX) $(CXXFLAGS) $(GUI_OBJ) -o $(GUI_NAME) $(GUI_LIBS)
+	$(CXX) $(CXXFLAGS) $(GUI_OBJ) -o $(GUI_NAME)
 
 $(AI_NAME): $(AI_OBJ)
 	$(CXX) $(CXXFLAGS) $(AI_OBJ) -o $(AI_NAME)
 
 %.o: %.cpp
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
 clean:
 	rm -f $(SERVER_OBJ)
