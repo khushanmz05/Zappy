@@ -9,6 +9,7 @@ SERVER_SRC	= server/Server.cpp \
 		  common/Socket.cpp
 
 GUI_SRC		= gui/main.cpp \
+			  gui/Core.cpp \
 		  common/Socket.cpp
 
 AI_SRC		= ai/AiProtocol.cpp \
