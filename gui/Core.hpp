@@ -1,5 +1,6 @@
 #pragma once
 #include <SFML/Graphics.hpp>
+#include <SFML/Network.hpp>
 #include <string>
 
 class Core {
@@ -12,6 +13,10 @@ private:
     int _port;
     std::string _host;
     sf::RenderWindow _window;
+    sf::TcpSocket _socket;
+    int _mapWidth;
+    int _mapHeight;
+    void connectToServer();
     void handleEvents();
     void render();
 };
