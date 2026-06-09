@@ -16,7 +16,10 @@ private:
     sf::TcpSocket _socket;
     int _mapWidth;
     int _mapHeight;
+    float _tileSize;
+    void computeTileSize();
     void connectToServer();
     void handleEvents();
+    void renderMap();
     void render();
 };
