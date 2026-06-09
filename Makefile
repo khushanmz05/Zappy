@@ -14,8 +14,7 @@ SERVER_SRC	= server/src/main.cpp \
 		  common/src/Buffer.cpp
 		  
 GUI_SRC		= gui/main.cpp \
-			  gui/Core.cpp \
-		  common/Socket.cpp
+			  gui/Core.cpp
 
 AI_SRC		= ai/AiProtocol.cpp
 
@@ -29,7 +28,7 @@ $(SERVER_NAME): $(SERVER_OBJ)
 	$(CXX) $(CXXFLAGS) $(SERVER_OBJ) -o $(SERVER_NAME)
 
 $(GUI_NAME): $(GUI_OBJ)
-	$(CXX) $(CXXFLAGS) $(GUI_OBJ) -o $(GUI_NAME)
+	$(CXX) $(CXXFLAGS) $(GUI_OBJ) -o $(GUI_NAME) -lsfml-graphics -lsfml-window -lsfml-system -lsfml-network
 
 $(AI_NAME): $(AI_OBJ)
 	$(CXX) $(CXXFLAGS) $(AI_OBJ) -o $(AI_NAME)
