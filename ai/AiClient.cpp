@@ -1,0 +1,119 @@
+#include "AiClient.hpp"
+#include <cerrno>
+#include <cstring>
+#include <netdb.h>
+#include <sstream>
+#include <stdexcept>
+#include <sys/socket.h>
+#include <unistd.h>
+
+AiClient::AiClient(const Args &args) : _args(args)
+{
+}
+
+AiClient::~AiClient()
+{
+    if (_socket != -1)
+        close(_socket);
+}
+
+void AiClient::connectToServer()
+{
+    addrinfo hints{};
+    addrinfo *addresses = nullptr;
+    std::string port = std::to_string(_args.port);
+
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    if (getaddrinfo(_args.host.c_str(), port.c_str(), &hints, &addresses) != 0)
+        throw std::runtime_error("cannot resolve server host");
+    for (addrinfo *address = addresses; address != nullptr;
+        address = address->ai_next) {
+        _socket = socket(address->ai_family, address->ai_socktype,
+            address->ai_protocol);
+        if (_socket == -1)
+            continue;
+        if (connect(_socket, address->ai_addr, address->ai_addrlen) == 0)
+            break;
+        close(_socket);
+        _socket = -1;
+    }
+    freeaddrinfo(addresses);
+    if (_socket == -1)
+        throw std::runtime_error("cannot connect to server");
+}
+
+void AiClient::sendLine(const std::string &line)
+{
+    std::string message = line + "\n";
+    std::size_t sent = 0;
+
+    while (sent < message.size()) {
+        ssize_t size = send(_socket, message.data() + sent,
+            message.size() - sent, MSG_NOSIGNAL);
+
+        if (size == -1 && errno == EINTR)
+            continue;
+        if (size <= 0)
+            throw std::runtime_error("server connection closed");
+        sent += size;
+    }
+}
+
+std::string AiClient::readLine()
+{
+    std::string line;
+    char character = '\0';
+
+    while (true) {
+        ssize_t size = recv(_socket, &character, 1, 0);
+
+        if (size == -1 && errno == EINTR)
+            continue;
+        if (size <= 0)
+            throw std::runtime_error("server connection closed");
+        if (character == '\n')
+            break;
+        if (character != '\r')
+            line += character;
+    }
+    return line;
+}
+
+void AiClient::connectAndHandshake()
+{
+    std::string line;
+    std::istringstream dimensions;
+
+    connectToServer();
+    if (readLine() != "WELCOME")
+        throw std::runtime_error("invalid server welcome");
+    sendLine(_args.name);
+    line = readLine();
+    if (line == "ko")
+        throw std::runtime_error("team rejected by server");
+    try {
+        _availableSlots = std::stoi(line);
+    } catch (const std::exception &) {
+        throw std::runtime_error("invalid client slots response");
+    }
+    dimensions.str(readLine());
+    if (!(dimensions >> _mapWidth >> _mapHeight) || _mapWidth <= 0
+        || _mapHeight <= 0)
+        throw std::runtime_error("invalid map dimensions response");
+}
+
+int AiClient::availableSlots() const
+{
+    return _availableSlots;
+}
+
+int AiClient::mapWidth() const
+{
+    return _mapWidth;
+}
+
+int AiClient::mapHeight() const
+{
+    return _mapHeight;
+}
