@@ -11,8 +11,10 @@ SERVER_SRC	= server/src/main.cpp \
 		  server/src/config/Config.cpp \
 		  server/src/network/Client.cpp \
 		  server/src/protocol/Command.cpp \
+		  server/src/protocol/CommandParser.cpp \
 		  common/src/Socket.cpp \
 		  common/src/Buffer.cpp
+		  
 
 GUI_SRC		= gui/main.cpp \
 			  gui/Core.cpp
