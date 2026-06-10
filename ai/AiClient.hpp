@@ -9,6 +9,11 @@ public:
     ~AiClient();
 
     void connectAndHandshake();
+    bool forward();
+    bool right();
+    bool left();
+    std::string look();
+    std::string inventory();
 
     int availableSlots() const;
     int mapWidth() const;

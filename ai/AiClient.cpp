@@ -103,6 +103,36 @@ void AiClient::connectAndHandshake()
         throw std::runtime_error("invalid map dimensions response");
 }
 
+bool AiClient::forward()
+{
+    sendLine("Forward");
+    return readLine() == "ok";
+}
+
+bool AiClient::right()
+{
+    sendLine("Right");
+    return readLine() == "ok";
+}
+
+bool AiClient::left()
+{
+    sendLine("Left");
+    return readLine() == "ok";
+}
+
+std::string AiClient::look()
+{
+    sendLine("Look");
+    return readLine();
+}
+
+std::string AiClient::inventory()
+{
+    sendLine("Inventory");
+    return readLine();
+}
+
 int AiClient::availableSlots() const
 {
     return _availableSlots;
