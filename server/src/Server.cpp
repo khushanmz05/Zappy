@@ -1,4 +1,5 @@
 #include "Server.hpp"
+#include "CommandParser.hpp"
 #include "Socket.hpp"
 
 #include <algorithm>
@@ -120,7 +121,22 @@ void Server::handleLine(Client &client, const std::string &line)
         authenticateClient(client, line);
         return;
     }
-    client.output().append("ko\n");
+    if (client.getType() == ClientType::Ai) {
+        handleAiCommand(client, line);
+        return;
+    }
+    client.output().append("suc\n");
+}
+
+void Server::handleAiCommand(Client &client, const std::string &line)
+{
+    Command command = CommandParser::parseAiCommand(line);
+
+    if (!command.isValid()) {
+        client.output().append("ko\n");
+        return;
+    }
+    client.commands().push(command);
 }
 
 void Server::authenticateClient(Client &client, const std::string &line)
