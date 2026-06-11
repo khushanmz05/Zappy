@@ -1,25 +1,27 @@
 #pragma once
 #include <SFML/Graphics.hpp>
-#include <SFML/Network.hpp>
-#include <string>
+#include <memory>
+#include "Network.hpp"
+#include "Map.hpp"
+#include "Renderer.hpp"
+#include "PlayerManager.hpp"
+
 
 class Core {
-public: 
+public:
     Core(int port, const std::string &host);
     ~Core() = default;
 
     void run();
+
 private:
-    int _port;
-    std::string _host;
     sf::RenderWindow _window;
-    sf::TcpSocket _socket;
-    int _mapWidth;
-    int _mapHeight;
-    float _tileSize;
-    void computeTileSize();
-    void connectToServer();
+    std::unique_ptr<Network> _network;
+    Map _map;
+    std::unique_ptr<Renderer> _renderer;
+    PlayerManager _players;
+    void mockMapData();
     void handleEvents();
-    void renderMap();
-    void render();
+    void mockPlayerData();
+    void parseServerLine(const std::string &line);
 };
