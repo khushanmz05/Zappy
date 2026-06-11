@@ -171,6 +171,27 @@ std::string AiClient::inventory()
     return readCommandResponse(type);
 }
 
+int AiClient::foodAmountFromInventory(const std::string &inventoryResponse)
+{
+    std::string cleaned = inventoryResponse;
+    std::istringstream stream;
+    std::string resource;
+    int amount = 0;
+
+    for (char &character : cleaned) {
+        if (character == '[' || character == ']' || character == ',')
+            character = ' ';
+    }
+    stream.str(cleaned);
+    while (stream >> resource) {
+        if (!(stream >> amount))
+            return 0;
+        if (resource == "food")
+            return amount < 0 ? 0 : amount;
+    }
+    return 0;
+}
+
 bool AiClient::isAlive() const
 {
     return _alive;

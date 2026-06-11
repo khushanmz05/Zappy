@@ -15,6 +15,7 @@ public:
     std::string look();
     std::string inventory();
 
+    static int foodAmountFromInventory(const std::string &inventoryResponse);
     bool isAlive() const;
     int availableSlots() const;
     int mapWidth() const;
