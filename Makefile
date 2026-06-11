@@ -12,6 +12,8 @@ SERVER_SRC	= server/src/main.cpp \
 		  server/src/network/Client.cpp \
 		  server/src/protocol/Command.cpp \
 		  server/src/protocol/CommandParser.cpp \
+		  server/src/protocol/CommandQueue.cpp \
+		  server/src/protocol/GuiProtocol.cpp \
 		  common/src/Socket.cpp \
 		  common/src/Buffer.cpp
 		  
