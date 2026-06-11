@@ -17,9 +17,13 @@ SERVER_SRC	= server/src/main.cpp \
 		  common/src/Socket.cpp \
 		  common/src/Buffer.cpp
 		  
-
-GUI_SRC		= gui/main.cpp \
-			  gui/Core.cpp
+GUI_SRC    = gui/main.cpp \
+          gui/Core.cpp \
+          gui/Network.cpp \
+          gui/Map.cpp \
+		  gui/PlayerManager.cpp \
+          gui/Renderer.cpp
+          gui/Core.cpp
 
 AI_SRC		= ai/AiProtocol.cpp
 
