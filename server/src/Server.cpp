@@ -1,6 +1,7 @@
 #include "Server.hpp"
 #include "CommandParser.hpp"
 #include "Socket.hpp"
+#include "GuiProtocol.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -115,6 +116,11 @@ void Server::processClientLines(Client &client)
     }
 }
 
+void Server::handleGuiCommand(Client &client, const std::string &line)
+{
+    client.output().append(GuiProtocol::handleCommand(_config, line));
+}
+
 void Server::handleLine(Client &client, const std::string &line)
 {
     if (!client.isAuthenticated()) {
@@ -125,7 +131,11 @@ void Server::handleLine(Client &client, const std::string &line)
         handleAiCommand(client, line);
         return;
     }
-    client.output().append("suc\n");
+    if (client.getType() == ClientType::Gui) {
+        handleGuiCommand(client, line);
+        return;
+    }
+    client.output().append("ko\n");
 }
 
 void Server::handleAiCommand(Client &client, const std::string &line)
