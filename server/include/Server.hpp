@@ -29,8 +29,9 @@ private:
 
     void processClientLines(Client &client);
     void handleLine(Client &client, const std::string &line);
+    void handleAiCommand(Client &client, const std::string &line);
+    void handleGuiCommand(Client &client, const std::string &line);
     void authenticateClient(Client &client, const std::string &line);
-
     void authenticateGui(Client &client);
     bool authenticateAi(Client &client, const std::string &line);
 

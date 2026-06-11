@@ -2,6 +2,7 @@
 
 #include "Buffer.hpp"
 #include "ClientType.hpp"
+#include "CommandQueue.hpp"
 
 class Client {
 public:
@@ -19,6 +20,7 @@ public:
 
     Buffer &input();
     Buffer &output();
+    CommandQueue &commands();
 
 private:
     int _fd;
@@ -26,4 +28,5 @@ private:
     ClientType _type;
     Buffer _input;
     Buffer _output;
+    CommandQueue _commands;
 };

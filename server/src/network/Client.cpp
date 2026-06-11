@@ -53,3 +53,8 @@ Buffer &Client::output()
 {
     return _output;
 }
+
+CommandQueue &Client::commands()
+{
+    return _commands;
+}
