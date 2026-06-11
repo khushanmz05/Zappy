@@ -16,8 +16,9 @@ static const sf::Color RESOURCE_COLORS[7] = {
     sf::Color(255, 80, 80),  // thystame  — red
 };
 
-Renderer::Renderer(sf::RenderWindow &window, const Map &map)
-    : _window(window), _map(map), _tileSize(0.f), _offsetX(0.f), _offsetY(0.f)
+Renderer::Renderer(sf::RenderWindow &window, const Map &map, const PlayerManager &players)
+    : _window(window), _map(map), _players(players),
+      _tileSize(0.f), _offsetX(0.f), _offsetY(0.f)
 {
     computeLayout();
 }
@@ -33,10 +34,10 @@ void Renderer::computeLayout()
 
 void Renderer::render()
 {
-    _window.setActive(true);
     _window.clear(sf::Color(18, 18, 22));
     renderMap();
     renderResources();
+    renderPlayers();
     _window.display();
 }
 
@@ -80,5 +81,22 @@ void Renderer::renderResources()
                 ++col;
             }
         }
+    }
+}
+
+void Renderer::renderPlayers()
+{
+    float radius = _tileSize * 0.3f;
+    sf::CircleShape circle(radius);
+    circle.setOutlineThickness(2.f);
+    circle.setOutlineColor(sf::Color::White);
+
+    for (const auto &[id, player] : _players.getPlayers()) {
+        sf::Color color = const_cast<PlayerManager &>(_players).getTeamColor(player.team);
+        float cx = _offsetX + player.x * _tileSize + _tileSize / 2.f - radius;
+        float cy = _offsetY + player.y * _tileSize + _tileSize / 2.f - radius;
+        circle.setFillColor(color);
+        circle.setPosition(cx, cy);
+        _window.draw(circle);
     }
 }

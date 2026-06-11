@@ -4,7 +4,7 @@
 
 void Map::init(int width, int height)
 {
-    _width  = width;
+    _width = width;
     _height = height;
     _tiles.assign(height, std::vector<Tile>(width));
 }
