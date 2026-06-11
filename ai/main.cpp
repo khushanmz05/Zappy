@@ -1,15 +1,24 @@
 #include "AiClient.hpp"
 #include "AiProtocol.hpp"
 
+#include <chrono>
 #include <exception>
 #include <iostream>
 #include <string>
+#include <thread>
 
-static std::string commandStatus(const AiClient &client, bool success)
+static void runSurvivalLoop(AiClient &client)
 {
-    if (!client.isAlive())
-        return "dead";
-    return success ? "ok" : "ko";
+    while (client.isAlive()) {
+        std::string inventory = client.inventory();
+
+        if (!client.isAlive())
+            return;
+        std::cout << "Inventory: " << inventory << std::endl;
+        std::cout << "Food: "
+            << AiClient::foodAmountFromInventory(inventory) << std::endl;
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
 }
 
 int main(int ac, char **av)
@@ -22,20 +31,7 @@ int main(int ac, char **av)
         std::cout << "Connected to " << args.name << ": "
             << client.availableSlots() << " slot(s), map "
             << client.mapWidth() << "x" << client.mapHeight() << std::endl;
-        std::cout << "Forward: " << commandStatus(client, client.forward())
-            << std::endl;
-        if (!client.isAlive())
-            return 0;
-        std::cout << "Right: " << commandStatus(client, client.right())
-            << std::endl;
-        if (!client.isAlive())
-            return 0;
-        std::cout << "Left: " << commandStatus(client, client.left())
-            << std::endl;
-        if (!client.isAlive())
-            return 0;
-        std::cout << "Look: " << client.look() << std::endl;
-        std::cout << "Inventory: " << client.inventory() << std::endl;
+        runSurvivalLoop(client);
     } catch (const std::exception &error) {
         std::cerr << "zappy_ai: " << error.what() << std::endl;
         return 84;
