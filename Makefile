@@ -25,7 +25,9 @@ GUI_SRC    = gui/main.cpp \
           gui/Renderer.cpp
           gui/Core.cpp
 
-AI_SRC		= ai/AiProtocol.cpp
+AI_SRC		= ai/AiProtocol.cpp \
+		  ai/main.cpp \
+		  ai/AiClient.cpp
 
 SERVER_OBJ	= $(SERVER_SRC:.cpp=.o)
 GUI_OBJ		= $(GUI_SRC:.cpp=.o)
