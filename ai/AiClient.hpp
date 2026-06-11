@@ -15,18 +15,30 @@ public:
     std::string look();
     std::string inventory();
 
+    bool isAlive() const;
     int availableSlots() const;
     int mapWidth() const;
     int mapHeight() const;
 
 private:
+    enum class ResponseType {
+        Ok,
+        Ko,
+        Dead,
+        Data,
+        Unknown
+    };
+
     Args _args;
     int _socket = -1;
     int _availableSlots = 0;
     int _mapWidth = 0;
     int _mapHeight = 0;
+    bool _alive = true;
 
     void connectToServer();
     void sendLine(const std::string &line);
     std::string readLine();
+    ResponseType parseResponse(const std::string &line) const;
+    std::string readCommandResponse(ResponseType &type);
 };

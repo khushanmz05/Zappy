@@ -80,6 +80,31 @@ std::string AiClient::readLine()
     return line;
 }
 
+AiClient::ResponseType AiClient::parseResponse(const std::string &line) const
+{
+    if (line == "ok")
+        return ResponseType::Ok;
+    if (line == "ko")
+        return ResponseType::Ko;
+    if (line == "dead")
+        return ResponseType::Dead;
+    if (line.size() >= 2 && line.front() == '[' && line.back() == ']')
+        return ResponseType::Data;
+    return ResponseType::Unknown;
+}
+
+std::string AiClient::readCommandResponse(ResponseType &type)
+{
+    std::string line = readLine();
+
+    type = parseResponse(line);
+    if (type == ResponseType::Dead)
+        _alive = false;
+    if (type == ResponseType::Unknown)
+        throw std::runtime_error("invalid command response");
+    return line;
+}
+
 void AiClient::connectAndHandshake()
 {
     std::string line;
@@ -105,32 +130,50 @@ void AiClient::connectAndHandshake()
 
 bool AiClient::forward()
 {
+    ResponseType type;
+
     sendLine("Forward");
-    return readLine() == "ok";
+    readCommandResponse(type);
+    return type == ResponseType::Ok;
 }
 
 bool AiClient::right()
 {
+    ResponseType type;
+
     sendLine("Right");
-    return readLine() == "ok";
+    readCommandResponse(type);
+    return type == ResponseType::Ok;
 }
 
 bool AiClient::left()
 {
+    ResponseType type;
+
     sendLine("Left");
-    return readLine() == "ok";
+    readCommandResponse(type);
+    return type == ResponseType::Ok;
 }
 
 std::string AiClient::look()
 {
+    ResponseType type;
+
     sendLine("Look");
-    return readLine();
+    return readCommandResponse(type);
 }
 
 std::string AiClient::inventory()
 {
+    ResponseType type;
+
     sendLine("Inventory");
-    return readLine();
+    return readCommandResponse(type);
+}
+
+bool AiClient::isAlive() const
+{
+    return _alive;
 }
 
 int AiClient::availableSlots() const
