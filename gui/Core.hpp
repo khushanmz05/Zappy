@@ -4,6 +4,8 @@
 #include "Network.hpp"
 #include "Map.hpp"
 #include "Renderer.hpp"
+#include "PlayerManager.hpp"
+
 
 class Core {
 public:
@@ -17,7 +19,9 @@ private:
     std::unique_ptr<Network> _network;
     Map _map;
     std::unique_ptr<Renderer> _renderer;
+    PlayerManager _players;
     void mockMapData();
     void handleEvents();
+    void mockPlayerData();
     void parseServerLine(const std::string &line);
 };
