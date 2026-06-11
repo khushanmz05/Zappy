@@ -1,5 +1,7 @@
 #include "Server.hpp"
+#include "CommandParser.hpp"
 #include "Socket.hpp"
+#include "GuiProtocol.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -114,13 +116,37 @@ void Server::processClientLines(Client &client)
     }
 }
 
+void Server::handleGuiCommand(Client &client, const std::string &line)
+{
+    client.output().append(GuiProtocol::handleCommand(_config, line));
+}
+
 void Server::handleLine(Client &client, const std::string &line)
 {
     if (!client.isAuthenticated()) {
         authenticateClient(client, line);
         return;
     }
+    if (client.getType() == ClientType::Ai) {
+        handleAiCommand(client, line);
+        return;
+    }
+    if (client.getType() == ClientType::Gui) {
+        handleGuiCommand(client, line);
+        return;
+    }
     client.output().append("ko\n");
+}
+
+void Server::handleAiCommand(Client &client, const std::string &line)
+{
+    Command command = CommandParser::parseAiCommand(line);
+
+    if (!command.isValid()) {
+        client.output().append("ko\n");
+        return;
+    }
+    client.commands().push(command);
 }
 
 void Server::authenticateClient(Client &client, const std::string &line)
