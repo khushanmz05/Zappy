@@ -7,9 +7,9 @@
 
 #include <string>
 #include <vector>
-#include "Tile.hpp"
-#include "Egg.hpp"
-#include "Team.hpp"
+#include "tile.hpp"
+#include "egg.hpp"
+#include "team.hpp"
 
 class World {
 public:

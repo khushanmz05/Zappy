@@ -1,4 +1,4 @@
-#include "../../include/network/NetworkClient.hpp"
+#include "../../include/network/networkclient.hpp"
 
 #include <stdexcept>
 #include <string>

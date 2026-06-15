@@ -1,4 +1,4 @@
-#include "../../include/controller/PlayerController.hpp"
+#include "../../include/controller/playercontroller.hpp"
 
 const sf::Color PlayerController::TEAM_PALETTE[] = {
     sf::Color(255, 100, 100),

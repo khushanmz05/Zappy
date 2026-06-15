@@ -8,7 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <string>
-#include "Tile.hpp"
+#include "tile.hpp"
 
 struct Player {
     int id = -1;

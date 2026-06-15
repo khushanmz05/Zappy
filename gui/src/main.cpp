@@ -1,7 +1,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <string>
-#include "../include/core/Game.hpp"
+#include "../include/core/game.hpp"
 
 static void usage(const char *bin)
 {

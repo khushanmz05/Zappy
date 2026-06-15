@@ -6,8 +6,8 @@
 #define RENDER_HPP
 
 #include <SFML/Graphics.hpp>
-#include "../controller/PlayerController.hpp"
-#include "../model/World.hpp"
+#include "../controller/playercontroller.hpp"
+#include "../model/world.hpp"
 
 class Renderer {
 public:

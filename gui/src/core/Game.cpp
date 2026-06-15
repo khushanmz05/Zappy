@@ -2,7 +2,7 @@
 // Created by alexl on 15/06/2026.
 //
 
-#include "../../include/core/Game.hpp"
+#include "../../include/core/game.hpp"
 
 #include <SFML/System/Sleep.hpp>
 #include <SFML/Window/Event.hpp>

@@ -6,7 +6,7 @@
 #define GUIPROTOCOLPARSER_HPP
 
 #include <string>
-#include "playerController.hpp"
+#include "playercontroller.hpp"
 #include "WorldController.hpp"
 
 class GuiProtocolParser {
