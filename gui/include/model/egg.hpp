@@ -8,11 +8,11 @@
 #include <string>
 
 struct Egg {
-    int id = 0;
+    int id = -1;
     std::string team;
     int x = 0;
     int y = 0;
-    bool hatching = false;
+    bool alive = true;
 };
 
-#endif //EGG_HPP
+#endif // EGG_HPP

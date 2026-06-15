@@ -1,8 +1,0 @@
-//
-// Created by alexl on 11/06/2026.
-//
-
-#ifndef GUIPROTOCOLPARSER_HPP
-#define GUIPROTOCOLPARSER_HPP
-
-#endif //GUIPROTOCOLPARSER_HPP

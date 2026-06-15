@@ -5,4 +5,31 @@
 #ifndef GAME_HPP
 #define GAME_HPP
 
+#include <string>
+#include <SFML/Graphics/RenderWindow.hpp>
+#include <SFML/Window/VideoMode.hpp>
+#include "../controller/GuiProtocolParser.hpp"
+#include "../controller/playerController.hpp"
+#include "../controller/WorldController.hpp"
+#include "../model/World.hpp"
+#include "../network/NetworkClient.hpp"
+#include "../render/Camera.hpp"
+#include "../render/render.hpp"
+
+class Game {
+public:
+    Game(int port, const std::string &host);
+    void run();
+
+private:
+    sf::RenderWindow _window;
+    World _world;
+    PlayerController _playerController;
+    WorldController _worldController;
+    GuiProtocolParser _parser;
+    NetworkClient _networkClient;
+    Camera _camera;
+    Renderer _renderer;
+};
+
 #endif //GAME_HPP
