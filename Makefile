@@ -1,38 +1,46 @@
-CXX		= g++
-CXXFLAGS	= -std=c++17 -Wall -Wextra -Werror
-CPPFLAGS	= -Iserver/include -Icommon/include -Iai
+CXX = g++
+CXXFLAGS = -std=c++17 -Wall -Wextra -Werror
 
-SERVER_NAME	= zappy_server
-GUI_NAME	= zappy_gui
-AI_NAME		= zappy_ai
+SERVER_NAME = zappy_server
+GUI_NAME = zappy_gui
+AI_NAME = zappy_ai
 
-SERVER_SRC	= server/src/main.cpp \
-		  server/src/Server.cpp \
-		  server/src/config/Config.cpp \
-		  server/src/network/Client.cpp \
-		  server/src/protocol/Command.cpp \
-		  server/src/protocol/CommandParser.cpp \
-		  server/src/protocol/CommandQueue.cpp \
-		  server/src/protocol/GuiProtocol.cpp \
-		  common/src/Socket.cpp \
-		  common/src/Buffer.cpp
-		  
-GUI_SRC    = gui/main.cpp \
-          gui/Core.cpp \
-          gui/Network.cpp \
-          gui/Map.cpp \
-		  gui/PlayerManager.cpp \
-          gui/Renderer.cpp
-          gui/Core.cpp
+SERVER_CPPFLAGS = -Iserver/include -Icommon/include
+GUI_CPPFLAGS = -Igui/include
+AI_CPPFLAGS = -Iai
 
-AI_SRC		= ai/AiProtocol.cpp \
-		  ai/main.cpp \
-		  ai/AiClient.cpp \
-		  ai/SurvivalAi.cpp
+SERVER_SRC = \
+	server/src/main.cpp \
+	server/src/Server.cpp \
+	server/src/config/Config.cpp \
+	server/src/network/Client.cpp \
+	server/src/protocol/Command.cpp \
+	server/src/protocol/CommandParser.cpp \
+	server/src/protocol/CommandQueue.cpp \
+	server/src/protocol/GuiProtocol.cpp \
+	common/src/Socket.cpp \
+	common/src/Buffer.cpp
 
-SERVER_OBJ	= $(SERVER_SRC:.cpp=.o)
-GUI_OBJ		= $(GUI_SRC:.cpp=.o)
-AI_OBJ		= $(AI_SRC:.cpp=.o)
+GUI_SRC = \
+	gui/src/main.cpp \
+	gui/src/core/Game.cpp \
+	gui/src/network/Networkclient.cpp \
+	gui/src/controller/GuiControleParser.cpp \
+	gui/src/controller/Worldcontroller.cpp \
+	gui/src/controller/Playercontroller.cpp \
+	gui/src/model/World.cpp \
+	gui/src/render/Camera.cpp \
+	gui/src/render/render.cpp
+
+AI_SRC = \
+	ai/AiProtocol.cpp \
+	ai/main.cpp \
+	ai/AiClient.cpp \
+	ai/SurvivalAi.cpp
+
+SERVER_OBJ = $(SERVER_SRC:.cpp=.o)
+GUI_OBJ = $(GUI_SRC:.cpp=.o)
+AI_OBJ = $(AI_SRC:.cpp=.o)
 
 all: $(SERVER_NAME) $(GUI_NAME) $(AI_NAME)
 
@@ -45,8 +53,17 @@ $(GUI_NAME): $(GUI_OBJ)
 $(AI_NAME): $(AI_OBJ)
 	$(CXX) $(CXXFLAGS) $(AI_OBJ) -o $(AI_NAME)
 
-%.o: %.cpp
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+server/src/%.o: server/src/%.cpp
+	$(CXX) $(SERVER_CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+
+common/src/%.o: common/src/%.cpp
+	$(CXX) $(SERVER_CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+
+gui/src/%.o: gui/src/%.cpp
+	$(CXX) $(GUI_CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+
+ai/%.o: ai/%.cpp
+	$(CXX) $(AI_CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
 clean:
 	rm -f $(SERVER_OBJ)

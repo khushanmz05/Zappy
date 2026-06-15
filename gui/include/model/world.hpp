@@ -5,11 +5,11 @@
 #ifndef WORLD_HPP
 #define WORLD_HPP
 
-#include "tile.hpp"
-#include "player.hpp"
-#include "egg.hpp"
+#include <string>
 #include <vector>
-#include <unordered_map>
+#include "Tile.hpp"
+#include "Egg.hpp"
+#include "Team.hpp"
 
 class World {
 public:
@@ -24,25 +24,24 @@ public:
     Tile &getTile(int x, int y);
     const Tile &getTile(int x, int y) const;
 
-    std::vector<Player> &getPlayers() { return _players; }
-    const std::vector<Player> &getPlayers() const { return _players; }
+    const std::vector<Tile> &getTiles() const { return _tiles; }
+    std::vector<Tile> &getTiles() { return _tiles; }
+
+    void addTeam(const std::string &name);
+    const std::vector<Team> &getTeams() const { return _teams; }
 
     std::vector<Egg> &getEggs() { return _eggs; }
     const std::vector<Egg> &getEggs() const { return _eggs; }
 
-    void addTeam(const std::string &team);
-    const std::vector<std::string> &getTeams() const { return _teams; }
-
 private:
+    std::size_t index(int x, int y) const;
+
     int _width = 0;
     int _height = 0;
     bool _initialized = false;
-    std::vector<std::vector<Tile>> _tiles;
-    std::vector<Player> _players;
+    std::vector<Tile> _tiles;
     std::vector<Egg> _eggs;
-    std::vector<std::string> _teams;
-
-    std::size_t index(int x, int y) const { return y * _width + x; }
+    std::vector<Team> _teams;
 };
 
-#endif //WORLD_HPP
+#endif // WORLD_HPP
