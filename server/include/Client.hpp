@@ -3,6 +3,7 @@
 #include "Buffer.hpp"
 #include "ClientType.hpp"
 #include "CommandQueue.hpp"
+#include "PlayerState.hpp"
 
 class Client {
 public:
@@ -22,6 +23,11 @@ public:
     Buffer &output();
     CommandQueue &commands();
 
+    bool hasPlayer() const;
+    PlayerState &player();
+    const PlayerState &player() const;
+    void createPlayer(int id, const std::string &team, int width, int height);
+
 private:
     int _fd;
     bool _authenticated;
@@ -29,4 +35,6 @@ private:
     Buffer _input;
     Buffer _output;
     CommandQueue _commands;
+    bool _hasPlayer;
+    PlayerState _player;
 };

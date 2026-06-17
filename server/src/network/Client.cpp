@@ -3,7 +3,8 @@
 #include <unistd.h>
 
 Client::Client(int clientFd)
-    : _fd(clientFd), _authenticated(false), _type(ClientType::Unknown)
+    : _fd(clientFd), _authenticated(false), _type(ClientType::Unknown),
+    _hasPlayer(false)
 {
 }
 
@@ -57,4 +58,32 @@ Buffer &Client::output()
 CommandQueue &Client::commands()
 {
     return _commands;
+}
+
+bool Client::hasPlayer() const
+{
+    return _hasPlayer;
+}
+
+PlayerState &Client::player()
+{
+    return _player;
+}
+
+const PlayerState &Client::player() const
+{
+    return _player;
+}
+
+void Client::createPlayer(int id, const std::string &team, int width, int height)
+{
+    _hasPlayer = true;
+    _player.id = id;
+    _player.team = team;
+    _player.x = width == 0 ? 0 : (id - 1) % width;
+    _player.y = height == 0 ? 0 : (id - 1) % height;
+    _player.orientation = ((id - 1) % 4) + 1;
+    _player.level = 1;
+    _player.inventory.fill(0);
+    _player.inventory[0] = 10;
 }
