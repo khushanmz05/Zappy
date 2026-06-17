@@ -17,7 +17,7 @@ static std::string cleanLine(const std::string &line)
 }
 
 Server::Server(const Config &config)
-    : _config(config), _serverFd(-1)
+    : _config(config), _serverFd(-1), _nextPlayerId(1)
 {
     _serverFd = createServerSocket(_config.port);
 }
@@ -118,9 +118,9 @@ void Server::processClientLines(Client &client)
 
 void Server::handleGuiCommand(Client &client, const std::string &line)
 {
-    client.output().append(GuiProtocol::handleCommand(_config, line));
+    client.output().append(GuiProtocol::handleCommand(_config,
+        getPlayerStates(), line));
 }
-
 void Server::handleLine(Client &client, const std::string &line)
 {
     if (!client.isAuthenticated()) {
@@ -178,6 +178,8 @@ bool Server::authenticateAi(Client &client, const std::string &line)
             continue;
         client.setType(ClientType::Ai);
         client.setAuthenticated(true);
+        client.createPlayer(_nextPlayerId, team, _config.width, _config.height);
+            ++_nextPlayerId;
         client.output().append(std::to_string(_config.clientsNb));
         client.output().append("\n");
         client.output().append(std::to_string(_config.width));
@@ -202,4 +204,15 @@ void Server::removeDeadClients()
                 return !client.isAlive();
             }),
         _clients.end());
+}
+
+std::vector<PlayerState> Server::getPlayerStates() const
+{
+    std::vector<PlayerState> players;
+
+    for (const auto &client : _clients) {
+        if (client.getType() == ClientType::Ai && client.hasPlayer())
+            players.push_back(client.player());
+    }
+    return players;
 }

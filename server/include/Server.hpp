@@ -2,6 +2,7 @@
 
 #include "Client.hpp"
 #include "Config.hpp"
+#include "PlayerState.hpp"
 
 #include <poll.h>
 #include <string>
@@ -17,6 +18,7 @@ public:
 private:
     Config _config;
     int _serverFd;
+    int _nextPlayerId;
     std::vector<Client> _clients;
     std::vector<pollfd> _fds;
 
@@ -34,6 +36,7 @@ private:
     void authenticateClient(Client &client, const std::string &line);
     void authenticateGui(Client &client);
     bool authenticateAi(Client &client, const std::string &line);
+    std::vector<PlayerState> getPlayerStates() const;
 
     void closeClient(std::size_t index);
     void removeDeadClients();
