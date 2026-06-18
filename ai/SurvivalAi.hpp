@@ -25,7 +25,6 @@ private:
     std::string commandStatus(bool success) const;
     void printVisibleResource(int resourceType, bool visible) const;
     bool inspectSurroundings();
-    bool searchLinemate(int maxAttempts);
     MoveCommand randomMove();
     void move(bool visibleFood);
 };
