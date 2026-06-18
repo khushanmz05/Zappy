@@ -74,6 +74,54 @@ bool SurvivalAi::inspectSurroundings()
     return visibleFood;
 }
 
+<<<<<<< HEAD
+=======
+bool SurvivalAi::searchLinemate(int maxAttempts)
+{
+    for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+        std::string look;
+        bool visibleLinemate = false;
+
+        std::cout << "Objective: search linemate (attempt " << attempt
+            << "/" << maxAttempts << ")" << std::endl;
+        look = _client.look();
+        if (!_client.isAlive())
+            return false;
+        visibleLinemate = hasVisibleResource(look, "linemate");
+        std::cout << "Look: " << look << std::endl;
+        printVisibleResource(2, visibleLinemate);
+        if (visibleLinemate)
+            return true;
+        if (attempt < maxAttempts)
+            searchStep(attempt);
+    }
+    return false;
+}
+
+void SurvivalAi::searchStep(int attempt)
+{
+    bool success = false;
+
+    if (attempt % 2 == 1) {
+        success = _client.right();
+        std::cout << "Search Right: " << commandStatus(success) << std::endl;
+    } else {
+        success = _client.forward();
+        std::cout << "Search Forward: " << commandStatus(success)
+            << std::endl;
+    }
+}
+
+void SurvivalAi::moveTowardLinemate()
+{
+    bool success = false;
+
+    std::cout << "Objective: move toward linemate" << std::endl;
+    success = _client.forward();
+    std::cout << "Linemate Forward: " << commandStatus(success) << std::endl;
+}
+
+>>>>>>> b2db94b (ADD: search and move toward linemate)
 SurvivalAi::MoveCommand SurvivalAi::randomMove()
 {
     std::uniform_int_distribution<int> distribution(0, 2);
@@ -111,6 +159,16 @@ void SurvivalAi::run()
 
             if (!_client.isAlive())
                 return;
+<<<<<<< HEAD
+=======
+            if (!searchLinemate(5)) {
+                std::cout << "Objective failed: linemate not found" << std::endl;
+                return;
+            }
+            moveTowardLinemate();
+            if (!_client.isAlive())
+                return;
+>>>>>>> b2db94b (ADD: search and move toward linemate)
             move(visibleFood);
         } catch (const std::exception &error) {
             if (!_client.isAlive()) {
