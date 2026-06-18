@@ -12,9 +12,10 @@ SurvivalAi::SurvivalAi(AiClient &client)
     _generator.seed(randomDevice());
 }
 
-bool SurvivalAi::hasVisibleFood(const std::string &lookResponse) const
+bool SurvivalAi::hasVisibleResource(const std::string &lookResponse,
+    const std::string &resource) const
 {
-    if (lookResponse.find("food") != std::string::npos)
+    if (lookResponse.find(resource) != std::string::npos)
         return true;
     return false;
 }
@@ -26,6 +27,51 @@ std::string SurvivalAi::commandStatus(bool success) const
     if (success)
         return "ok";
     return "ko";
+}
+
+void SurvivalAi::printVisibleResource(int resourceType, bool visible) const
+{
+    switch (resourceType)
+    {
+    case 1:
+        std::cout << "Visible food: ";
+        break;
+    case 2:
+        std::cout << "Visible linemate: ";
+        break;
+    default:
+        std::cout << "Undefined resource: ";
+        break;
+    }   
+
+    if (visible)
+        std::cout << "yes" << std::endl;
+    else
+        std::cout << "no" << std::endl;
+}
+
+bool SurvivalAi::inspectSurroundings()
+{
+    std::string inventory = _client.inventory();
+    std::string look;
+    bool visibleFood = false;
+    bool visibleLinemate = false;
+
+    if (!_client.isAlive())
+        return false;
+    std::cout << "Inventory: " << inventory << std::endl;
+    std::cout << "Food: "
+        << AiClient::foodAmountFromInventory(inventory) << std::endl;
+    look = _client.look();
+    if (!_client.isAlive())
+        return false;
+    visibleFood = hasVisibleResource(look, "food");
+    visibleLinemate = hasVisibleResource(look, "linemate");
+    std::cout << "Look: " << look << std::endl;
+    printVisibleResource(1, visibleFood);
+    std::cout << "Objective: search linemate" << std::endl;
+    printVisibleResource(2, visibleLinemate);
+    return visibleFood;
 }
 
 SurvivalAi::MoveCommand SurvivalAi::randomMove()
@@ -61,20 +107,10 @@ void SurvivalAi::run()
 {
     while (_client.isAlive()) {
         try {
-            std::string inventory = _client.inventory();
-            std::string look;
-            bool visibleFood = false;
+            bool visibleFood = inspectSurroundings();
 
             if (!_client.isAlive())
                 return;
-            std::cout << "Inventory: " << inventory << std::endl;
-            std::cout << "Food: " << AiClient::foodAmountFromInventory(inventory) << std::endl;
-            look = _client.look();
-            if (!_client.isAlive())
-                return;
-            visibleFood = hasVisibleFood(look);
-            std::cout << "Look: " << look << std::endl;
-            std::cout << "Visible food: " << (visibleFood ? "yes" : "no") << std::endl;
             move(visibleFood);
         } catch (const std::exception &error) {
             if (!_client.isAlive()) {
