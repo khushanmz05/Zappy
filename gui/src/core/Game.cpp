@@ -36,6 +36,7 @@ void Game::run()
 
         _networkClient.receive([this](const std::string &line) {
             _parser.parseLine(line);
+            _renderer.addDebugLine(line);
         });
 
         _camera.apply(_window);
