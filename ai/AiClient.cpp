@@ -54,8 +54,10 @@ void AiClient::sendLine(const std::string &line)
 
         if (size == -1 && errno == EINTR)
             continue;
-        if (size <= 0)
+        if (size <= 0) {
+            _alive = false;
             throw std::runtime_error("server connection closed");
+        }
         sent += size;
     }
 }
@@ -78,8 +80,10 @@ std::string AiClient::readLine()
         ssize_t size = recv(_socket, buffer, sizeof(buffer), 0);
         if (size == -1 && errno == EINTR)
             continue;
-        if (size <= 0)
+        if (size <= 0) {
+            _alive = false;
             throw std::runtime_error("server connection closed");
+        }
         _receiveBuffer.append(buffer, static_cast<std::size_t>(size));
     }
 }
