@@ -16,6 +16,8 @@ void WorldController::parseLine(const std::string &line)
         {"bct", &WorldController::handleBct},
         {"mct", &WorldController::handleMct},
         {"tna", &WorldController::handleTna},
+        {"pic", &WorldController::handlePic},
+        {"pie", &WorldController::handlePie},
     };
 
     auto it = handlers.find(cmd);
@@ -74,4 +76,28 @@ void WorldController::handleTna(std::istringstream &iss)
         return;
     }
     _world.addTeam(teamName);
+}
+
+void WorldController::handlePic(std::istringstream &iss)
+{
+    int x = 0;
+    int y = 0;
+    int level = 0;
+
+    iss >> x >> y >> level;
+    if (iss.fail() || !_world.isInitialized())
+        return;
+    _world.startIncantation(x, y);
+}
+
+void WorldController::handlePie(std::istringstream &iss)
+{
+    int x = 0;
+    int y = 0;
+    int result = 0;
+
+    iss >> x >> y >> result;
+    if (iss.fail() || !_world.isInitialized())
+        return;
+    _world.stopIncantation(x, y);
 }
