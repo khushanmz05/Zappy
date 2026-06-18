@@ -1,7 +1,7 @@
-#include <iostream>
 #include <cstdlib>
+#include <iostream>
 #include <string>
-#include "Core.hpp"
+#include "../include/core/game.hpp"
 
 static void usage(const char *bin)
 {
@@ -10,14 +10,14 @@ static void usage(const char *bin)
               << "  -h machine  hostname of the server\n";
 }
 
-int main (int argc, char **argv)
+int main(int argc, char **argv)
 {
     int port = -1;
     std::string host = "localhost";
 
     for (int i = 1; i < argc; ++i) {
-        std::string arg(argv[i]);
-        if ((arg == "-p" || arg == "--help") && arg == "--help") {
+        const std::string arg(argv[i]);
+        if (arg == "--help") {
             usage(argv[0]);
             return 0;
         }
@@ -25,21 +25,25 @@ int main (int argc, char **argv)
             port = std::atoi(argv[++i]);
         } else if (arg == "-h" && i + 1 < argc) {
             host = argv[++i];
-        } else if (arg == "--help") {
+        } else {
+            std::cerr << "Error: invalid argument " << arg << "\n";
             usage(argv[0]);
-            return 0;
+            return 84;
         }
     }
+
     if (port <= 0) {
         std::cerr << "Error: missing or invalid -p port\n";
         usage(argv[0]);
         return 84;
     }
+
     try {
-        Core core(port, host);
-        core.run();
+        Game game(port, host);
+        game.run();
     } catch (const std::exception &e) {
         std::cerr << "Fatal: " << e.what() << "\n";
+        return 84;
     }
     return 0;
 }

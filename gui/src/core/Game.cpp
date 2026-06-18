@@ -1,0 +1,45 @@
+//
+// Created by alexl on 15/06/2026.
+//
+
+#include "../../include/core/game.hpp"
+
+#include <SFML/System/Sleep.hpp>
+#include <SFML/Window/Event.hpp>
+
+Game::Game(int port, const std::string &host)
+    : _window(sf::VideoMode(1280, 720), "zappy_gui")
+    , _world()
+    , _playerController()
+    , _worldController(_world)
+    , _parser(_worldController, _playerController)
+    , _networkClient(host, port)
+    , _camera(1280.f, 720.f)
+    , _renderer(_window, _world, _playerController)
+{
+    _window.setFramerateLimit(60);
+    _networkClient.drainInitialData([this](const std::string &line) {
+        _parser.parseLine(line);
+    });
+}
+
+void Game::run()
+{
+    while (_window.isOpen()) {
+        sf::Event event;
+        while (_window.pollEvent(event)) {
+            if (event.type == sf::Event::Closed) {
+                _window.close();
+            }
+            _camera.handleEvent(event);
+        }
+
+        _networkClient.receive([this](const std::string &line) {
+            _parser.parseLine(line);
+        });
+
+        _camera.apply(_window);
+        _renderer.render();
+        sf::sleep(sf::milliseconds(5));
+    }
+}
