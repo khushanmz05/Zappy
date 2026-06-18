@@ -1,4 +1,5 @@
 #include "../../include/controller/playercontroller.hpp"
+#include <functional>
 
 const sf::Color PlayerController::TEAM_PALETTE[] = {
     sf::Color(255, 100, 100),
@@ -21,21 +22,25 @@ sf::Color PlayerController::getTeamColor(const std::string &team)
     return _teamColors[team];
 }
 
+
 void PlayerController::parseLine(const std::string &line)
 {
     std::istringstream iss(line);
     std::string cmd;
     iss >> cmd;
 
-    if (cmd == "pnw") {
-        handlePnw(iss);
-    } else if (cmd == "ppo") {
-        handlePpo(iss);
-    } else if (cmd == "plv") {
-        handlePlv(iss);
-    } else if (cmd == "pin") {
-        handlePin(iss);
-    }
+    const std::map<std::string, void(PlayerController::*)(std::istringstream &)> handlers = {
+        {"pnw", &PlayerController::handlePnw},
+        {"ppo", &PlayerController::handlePpo},
+        {"plv", &PlayerController::handlePlv},
+        {"pin", &PlayerController::handlePin},
+        {"pgt", &PlayerController::handlePgt},
+        {"pdr", &PlayerController::handlePdr},
+    };
+
+    auto it = handlers.find(cmd);
+    if (it != handlers.end())
+        (this->*it->second)(iss);
 }
 
 void PlayerController::handlePnw(std::istringstream &iss)
@@ -137,4 +142,40 @@ void PlayerController::handlePin(std::istringstream &iss)
     it->second.inventory[4] = q4;
     it->second.inventory[5] = q5;
     it->second.inventory[6] = q6;
+}
+
+void PlayerController::handlePgt(std::istringstream &iss)
+{
+    std::string idStr;
+    int resource = 0;
+
+    iss >> idStr >> resource;
+    if (iss.fail() || idStr.empty() || idStr[0] != '#')
+        return;
+
+    const int id = std::stoi(idStr.substr(1));
+    std::map<int, Player>::iterator it = _players.find(id);
+    if (it == _players.end())
+        return;
+
+    if (resource >= 0 && resource < 7)
+        it->second.inventory[resource]++;
+}
+
+void PlayerController::handlePdr(std::istringstream &iss)
+{
+    std::string idStr;
+    int resource = 0;
+
+    iss >> idStr >> resource;
+    if (iss.fail() || idStr.empty() || idStr[0] != '#')
+        return;
+
+    const int id = std::stoi(idStr.substr(1));
+    std::map<int, Player>::iterator it = _players.find(id);
+    if (it == _players.end())
+        return;
+
+    if (resource >= 0 && resource < 7 && it->second.inventory[resource] > 0)
+        it->second.inventory[resource]--;
 }

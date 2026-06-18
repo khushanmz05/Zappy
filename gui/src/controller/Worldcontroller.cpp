@@ -3,6 +3,7 @@
 //
 
 #include "../../include/controller/WorldController.hpp"
+#include <functional>
 
 void WorldController::parseLine(const std::string &line)
 {
@@ -10,15 +11,16 @@ void WorldController::parseLine(const std::string &line)
     std::string cmd;
     iss >> cmd;
 
-    if (cmd == "msz") {
-        handleMsz(iss);
-    } else if (cmd == "bct") {
-        handleBct(iss);
-    } else if (cmd == "mct") {
-        handleMct();
-    } else if (cmd == "tna") {
-        handleTna(iss);
-    }
+    const std::map<std::string, void(WorldController::*)(std::istringstream &)> handlers = {
+        {"msz", &WorldController::handleMsz},
+        {"bct", &WorldController::handleBct},
+        {"mct", &WorldController::handleMct},
+        {"tna", &WorldController::handleTna},
+    };
+
+    auto it = handlers.find(cmd);
+    if (it != handlers.end())
+        (this->*it->second)(iss);
 }
 
 void WorldController::handleMsz(std::istringstream &iss)
@@ -59,8 +61,9 @@ void WorldController::handleBct(std::istringstream &iss)
     tile.resources[6] = q6;
 }
 
-void WorldController::handleMct()
+void WorldController::handleMct(std::istringstream &iss)
 {
+    (void)iss;
 }
 
 void WorldController::handleTna(std::istringstream &iss)

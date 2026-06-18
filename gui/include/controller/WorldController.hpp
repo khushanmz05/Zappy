@@ -7,6 +7,7 @@
 
 #include <sstream>
 #include <string>
+#include <map>
 #include "../model/world.hpp"
 
 class WorldController {
@@ -18,7 +19,7 @@ public:
 private:
     void handleMsz(std::istringstream &iss);
     void handleBct(std::istringstream &iss);
-    void handleMct();
+    void handleMct(std::istringstream &iss);
     void handleTna(std::istringstream &iss);
 
     World &_world;
