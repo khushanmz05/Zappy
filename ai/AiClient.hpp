@@ -14,6 +14,9 @@ public:
     bool left();
     std::string look();
     std::string inventory();
+    bool take(const std::string &resource);
+    bool set(const std::string &resource);
+    bool incantation();
 
     static int foodAmountFromInventory(const std::string &inventoryResponse);
     bool isAlive() const;
