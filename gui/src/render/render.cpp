@@ -75,7 +75,7 @@ void Renderer::renderDebugPanel()
     text.setFillColor(sf::Color(180, 255, 180));
 
     std::string header = "=== DEBUG ===\n";
-    header += "Connected: yes\n";
+    header += std::string(_connected ? "Connected: yes" : "Status: DISCONNECTED") + "\n";
     header += "Map: " + std::to_string(_world.getWidth()) + "x" + std::to_string(_world.getHeight()) + "\n";
     header += "Players: " + std::to_string(_players.getPlayers().size()) + "\n";
     header += "-------------\n";
@@ -168,3 +168,4 @@ void Renderer::renderPlayers()
         _window.draw(circle);
     }
 }
+

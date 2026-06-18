@@ -17,10 +17,12 @@ public:
     void send(const std::string &msg);
     void receive(const std::function<void(const std::string &)> &onLine);
     void drainInitialData(const std::function<void(const std::string &)> &onLine);
+    bool isConnected() const { return _connected; }
 
 private:
     void handshake();
-
+    bool _connected = true;
+    
     sf::TcpSocket _socket;
     std::string _buffer;
 };

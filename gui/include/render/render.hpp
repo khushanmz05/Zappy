@@ -18,6 +18,7 @@ public:
 
     void render();
     void addDebugLine(const std::string &line);
+    void setConnected(bool connected) { _connected = connected; }
 
 private:
     void computeLayout();
@@ -32,6 +33,7 @@ private:
     float _tileSize = 0.f;
     float _offsetX = 0.f;
     float _offsetY = 0.f;
+    bool _connected = true;
 
     sf::Font _font;
     std::deque<std::string> _debugLines;

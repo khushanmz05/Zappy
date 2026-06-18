@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <string>
 #include <SFML/Network/IpAddress.hpp>
+#include <iostream>
 
 NetworkClient::NetworkClient(const std::string &host, int port)
 {
@@ -41,10 +42,18 @@ void NetworkClient::send(const std::string &msg)
 
 void NetworkClient::receive(const std::function<void(const std::string &)> &onLine)
 {
+     if (!_connected)
+        return;
+
     std::string temp(4096, '\0');
     std::size_t received = 0;
     const sf::Socket::Status status = _socket.receive(&temp[0], temp.size(), received);
 
+    if (status == sf::Socket::Disconnected || status == sf::Socket::Error) {
+    std::cout << "disconnected: status=" << status << "\n";
+    _connected = false;
+    return;
+}
     if (status != sf::Socket::Done && status != sf::Socket::NotReady) {
         return;
     }
