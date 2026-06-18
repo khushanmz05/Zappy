@@ -6,6 +6,7 @@
 
 #include <SFML/System/Sleep.hpp>
 #include <SFML/Window/Event.hpp>
+#include <iostream>
 
 Game::Game(int port, const std::string &host)
     : _window(sf::VideoMode(1280, 720), "zappy_gui")
@@ -25,6 +26,8 @@ Game::Game(int port, const std::string &host)
 
 void Game::run()
 {
+    bool wasConnected = true;
+
     while (_window.isOpen()) {
         sf::Event event;
         while (_window.pollEvent(event)) {
@@ -39,6 +42,13 @@ void Game::run()
             _renderer.addDebugLine(line);
         });
 
+        if (wasConnected && !_networkClient.isConnected()) {
+            wasConnected = false;
+            _renderer.setConnected(false);
+            _renderer.addDebugLine(">> SERVER DISCONNECTED");
+            std::cout << "game loop: server disconnected\n";
+        }
+    
         _camera.apply(_window);
         _renderer.render();
         sf::sleep(sf::milliseconds(5));
