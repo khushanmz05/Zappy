@@ -77,7 +77,12 @@ void SurvivalAi::run()
             std::cout << "Visible food: " << (visibleFood ? "yes" : "no") << std::endl;
             move(visibleFood);
         } catch (const std::exception &error) {
-            std::cerr << "zappy_ai: ignored unexpected response: " << error.what() << std::endl;
+            if (!_client.isAlive()) {
+                std::cerr << "zappy_ai: stopping AI: " << error.what() << std::endl;
+                return;
+            }
+            std::cerr << "zappy_ai: ignored unexpected response: "
+                << error.what() << std::endl;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
