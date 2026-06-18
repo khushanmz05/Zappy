@@ -42,6 +42,21 @@ void World::addTeam(const std::string &name)
     _teams.push_back(Team{name});
 }
 
+void World::startIncantation(int x, int y)
+{
+    _incantations.insert({x, y});
+}
+
+void World::stopIncantation(int x, int y)
+{
+    _incantations.erase({x, y});
+}
+
+bool World::isIncanting(int x, int y) const
+{
+    return _incantations.count({x, y}) > 0;
+}
+
 std::size_t World::index(int x, int y) const
 {
     if (!_initialized || x < 0 || y < 0 || x >= _width || y >= _height) {

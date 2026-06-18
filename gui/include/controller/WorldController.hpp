@@ -21,6 +21,8 @@ private:
     void handleBct(std::istringstream &iss);
     void handleMct(std::istringstream &iss);
     void handleTna(std::istringstream &iss);
+    void handlePic(std::istringstream &iss);
+    void handlePie(std::istringstream &iss);
 
     World &_world;
 };
