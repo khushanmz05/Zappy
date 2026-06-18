@@ -69,7 +69,7 @@ bool SurvivalAi::inspectSurroundings()
     visibleLinemate = hasVisibleResource(look, "linemate");
     std::cout << "Look: " << look << std::endl;
     printVisibleResource(1, visibleFood);
-    std::cout << "Objective: search linemate" << std::endl;
+    std::cout << "Objective: Searching linemate" << std::endl;
     printVisibleResource(2, visibleLinemate);
     return visibleFood;
 }
@@ -82,7 +82,7 @@ bool SurvivalAi::searchLinemate(int maxAttempts)
         std::string look;
         bool visibleLinemate = false;
 
-        std::cout << "Objective: search linemate (attempt " << attempt
+        std::cout << "Objective: Searching linemate (attempt " << attempt
             << "/" << maxAttempts << ")" << std::endl;
         look = _client.look();
         if (!_client.isAlive())
@@ -116,7 +116,7 @@ void SurvivalAi::moveTowardLinemate()
 {
     bool success = false;
 
-    std::cout << "Objective: move toward linemate" << std::endl;
+    std::cout << "Objective: Moving toward linemate" << std::endl;
     success = _client.forward();
     std::cout << "Linemate Forward: " << commandStatus(success) << std::endl;
 }

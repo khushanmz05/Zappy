@@ -1,6 +1,7 @@
 #include "AiClient.hpp"
 #include <cerrno>
 #include <cstring>
+#include <iostream>
 #include <netdb.h>
 #include <sstream>
 #include <stdexcept>
@@ -48,6 +49,7 @@ void AiClient::sendLine(const std::string &line)
     std::string message = line + "\n";
     std::size_t sent = 0;
 
+    std::cout << "AI -> " << line << std::endl;
     while (sent < message.size()) {
         ssize_t size = send(_socket, message.data() + sent,
             message.size() - sent, MSG_NOSIGNAL);
@@ -75,6 +77,7 @@ std::string AiClient::readLine()
             _receiveBuffer.erase(0, newline + 1);
             if (!line.empty() && line.back() == '\r')
                 line.pop_back();
+            std::cout << "Server -> " << line << std::endl;
             return line;
         }
         ssize_t size = recv(_socket, buffer, sizeof(buffer), 0);
@@ -127,6 +130,8 @@ std::string AiClient::readCommandResponse(ResponseType &type)
     type = parseResponse(line);
     if (type == ResponseType::Dead)
         _alive = false;
+    if (type == ResponseType::CurrentLevel && line == "Current level: 2")
+        std::cout << "Success: reached level 2" << std::endl;
     if (type == ResponseType::Unknown) {
         if (line.empty())
             throw std::runtime_error("unexpected empty server response");
