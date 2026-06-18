@@ -25,6 +25,8 @@ private:
     void handlePpo(std::istringstream &iss);
     void handlePlv(std::istringstream &iss);
     void handlePin(std::istringstream &iss);
+    void handlePgt(std::istringstream &iss);
+    void handlePdr(std::istringstream &iss);
 
     std::map<int, Player> _players;
     std::map<std::string, sf::Color> _teamColors;
