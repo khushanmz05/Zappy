@@ -1,6 +1,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <string>
+#include <getopt.h>
 #include "../include/core/game.hpp"
 
 static void usage(const char *bin)
@@ -15,18 +16,25 @@ int main(int argc, char **argv)
     int port = -1;
     std::string host = "localhost";
 
-    for (int i = 1; i < argc; ++i) {
-        const std::string arg(argv[i]);
-        if (arg == "--help") {
-            usage(argv[0]);
-            return 0;
-        }
-        if (arg == "-p" && i + 1 < argc) {
-            port = std::atoi(argv[++i]);
-        } else if (arg == "-h" && i + 1 < argc) {
-            host = argv[++i];
-        } else {
-            std::cerr << "Error: invalid argument " << arg << "\n";
+
+    static const struct option long_options[] = {
+        {"port", required_argument, nullptr, 'p'},
+        {"host", required_argument, nullptr, 'h'},
+        {"help", no_argument, nullptr, '0'},
+        {nullptr, 0, nullptr, 0}
+    };
+
+    int opt = 0;
+    while ((opt = getopt_long(argc, argv, "p:h:", long_options, nullptr)) != -1) {
+        switch (opt)
+        {
+        case 'p':
+            port = std::atoi(optarg);
+            break;
+        case 'h':
+            host = optarg;
+            break;
+        default:
             usage(argv[0]);
             return 84;
         }
