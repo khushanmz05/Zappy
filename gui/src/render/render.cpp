@@ -58,10 +58,22 @@ void Renderer::renderMap()
     tile.setOutlineThickness(1.f);
     tile.setOutlineColor(sf::Color(60, 60, 75));
 
+    sf::RectangleShape glow(sf::Vector2f(_tileSize - 1.f, _tileSize - 1.f));
+    glow.setFillColor(sf::Color(0, 0, 0, 0));
+    glow.setOutlineThickness(3.f);
+    glow.setOutlineColor(sf::Color(255, 220, 50, 200));
+
     for (int y = 0; y < _world.getHeight(); ++y) {
         for (int x = 0; x < _world.getWidth(); ++x) {
-            tile.setPosition(_offsetX + static_cast<float>(x) * _tileSize, _offsetY + static_cast<float>(y) * _tileSize);
+            float px = _offsetX + static_cast<float>(x) * _tileSize;
+            float py = _offsetY + static_cast<float>(y) * _tileSize;
+            tile.setPosition(px, py);
             _window.draw(tile);
+
+            if (_world.isIncanting(x, y)) {
+                glow.setPosition(px, py);
+                _window.draw(glow);
+            }
         }
     }
 }
