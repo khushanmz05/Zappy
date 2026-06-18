@@ -36,6 +36,7 @@ private:
     int _mapWidth = 0;
     int _mapHeight = 0;
     bool _alive = true;
+    std::string _receiveBuffer;
 
     void connectToServer();
     void sendLine(const std::string &line);
