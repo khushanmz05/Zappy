@@ -62,22 +62,26 @@ void AiClient::sendLine(const std::string &line)
 
 std::string AiClient::readLine()
 {
-    std::string line;
-    char character = '\0';
+    char buffer[1024];
 
     while (true) {
-        ssize_t size = recv(_socket, &character, 1, 0);
+        std::size_t newline = _receiveBuffer.find('\n');
 
+        if (newline != std::string::npos) {
+            std::string line = _receiveBuffer.substr(0, newline);
+
+            _receiveBuffer.erase(0, newline + 1);
+            if (!line.empty() && line.back() == '\r')
+                line.pop_back();
+            return line;
+        }
+        ssize_t size = recv(_socket, buffer, sizeof(buffer), 0);
         if (size == -1 && errno == EINTR)
             continue;
         if (size <= 0)
             throw std::runtime_error("server connection closed");
-        if (character == '\n')
-            break;
-        if (character != '\r')
-            line += character;
+        _receiveBuffer.append(buffer, static_cast<std::size_t>(size));
     }
-    return line;
 }
 
 AiClient::ResponseType AiClient::parseResponse(const std::string &line) const
