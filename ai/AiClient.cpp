@@ -206,6 +206,35 @@ std::string AiClient::inventory()
     return readCommandResponse(type);
 }
 
+bool AiClient::take(const std::string &resource)
+{
+    ResponseType type;
+
+    sendLine("Take " + resource);
+    readCommandResponse(type);
+    return type == ResponseType::Ok;
+}
+
+bool AiClient::set(const std::string &resource)
+{
+    ResponseType type;
+
+    sendLine("Set " + resource);
+    readCommandResponse(type);
+    return type == ResponseType::Ok;
+}
+
+bool AiClient::incantation()
+{
+    ResponseType type;
+
+    sendLine("Incantation");
+    readCommandResponse(type);
+    if (type == ResponseType::ElevationUnderway)
+        readCommandResponse(type);
+    return type == ResponseType::CurrentLevel;
+}
+
 int AiClient::foodAmountFromInventory(const std::string &inventoryResponse)
 {
     std::string cleaned = inventoryResponse;
