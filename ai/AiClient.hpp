@@ -27,6 +27,8 @@ private:
         Ko,
         Dead,
         Data,
+        ElevationUnderway,
+        CurrentLevel,
         Unknown
     };
 
@@ -41,6 +43,7 @@ private:
     void connectToServer();
     void sendLine(const std::string &line);
     std::string readLine();
+    bool isCurrentLevelResponse(const std::string &line) const;
     ResponseType parseResponse(const std::string &line) const;
     std::string readCommandResponse(ResponseType &type);
 };
