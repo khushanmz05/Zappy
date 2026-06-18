@@ -7,6 +7,7 @@
 
 #include <string>
 #include <vector>
+#include <set>
 #include "tile.hpp"
 #include "egg.hpp"
 #include "team.hpp"
@@ -16,6 +17,9 @@ public:
     World() = default;
 
     void resize(int width, int height);
+    void startIncantation(int x, int y);
+    void stopIncantation(int x, int y);
+    bool isIncanting(int x, int y) const;
 
     int getWidth() const { return _width; }
     int getHeight() const { return _height; }
@@ -35,6 +39,7 @@ public:
 
 private:
     std::size_t index(int x, int y) const;
+    std::set<std::pair<int,int>> _incantations;
 
     int _width = 0;
     int _height = 0;
