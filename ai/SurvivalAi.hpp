@@ -26,6 +26,8 @@ private:
     void printVisibleResource(int resourceType, bool visible) const;
     bool inspectSurroundings();
     bool searchLinemate(int maxAttempts);
+    void searchStep(int attempt);
+    void moveTowardLinemate();
     MoveCommand randomMove();
     void move(bool visibleFood);
 };
