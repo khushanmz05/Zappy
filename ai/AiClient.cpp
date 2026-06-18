@@ -84,6 +84,21 @@ std::string AiClient::readLine()
     }
 }
 
+bool AiClient::isCurrentLevelResponse(const std::string &line) const
+{
+    const std::string prefix = "Current level: ";
+    std::size_t position = prefix.size();
+
+    if (line.rfind(prefix, 0) != 0 || position >= line.size())
+        return false;
+    while (position < line.size()) {
+        if (line[position] < '0' || line[position] > '9')
+            return false;
+        position++;
+    }
+    return true;
+}
+
 AiClient::ResponseType AiClient::parseResponse(const std::string &line) const
 {
     if (line == "ok")
@@ -94,6 +109,10 @@ AiClient::ResponseType AiClient::parseResponse(const std::string &line) const
         return ResponseType::Dead;
     if (line.size() >= 2 && line.front() == '[' && line.back() == ']')
         return ResponseType::Data;
+    if (line == "Elevation underway")
+        return ResponseType::ElevationUnderway;
+    if (isCurrentLevelResponse(line))
+        return ResponseType::CurrentLevel;
     return ResponseType::Unknown;
 }
 
