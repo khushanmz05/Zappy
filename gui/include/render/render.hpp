@@ -6,6 +6,9 @@
 #define RENDER_HPP
 
 #include <SFML/Graphics.hpp>
+#include <SFML/Graphics/Font.hpp>
+#include <SFML/Graphics/Text.hpp>
+#include <deque>
 #include "../controller/playercontroller.hpp"
 #include "../model/world.hpp"
 
@@ -14,12 +17,14 @@ public:
     Renderer(sf::RenderWindow &window, const World &world, const PlayerController &players);
 
     void render();
+    void addDebugLine(const std::string &line);
 
 private:
     void computeLayout();
     void renderMap();
     void renderResources();
     void renderPlayers();
+    void renderDebugPanel();
 
     sf::RenderWindow &_window;
     const World &_world;
@@ -27,6 +32,10 @@ private:
     float _tileSize = 0.f;
     float _offsetX = 0.f;
     float _offsetY = 0.f;
+
+    sf::Font _font;
+    std::deque<std::string> _debugLines;
+    static const int MAX_DEBUG_LINES = 20;
 };
 
 #endif //RENDER_HPP
