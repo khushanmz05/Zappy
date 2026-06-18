@@ -123,8 +123,11 @@ std::string AiClient::readCommandResponse(ResponseType &type)
     type = parseResponse(line);
     if (type == ResponseType::Dead)
         _alive = false;
-    if (type == ResponseType::Unknown)
-        throw std::runtime_error("invalid command response");
+    if (type == ResponseType::Unknown) {
+        if (line.empty())
+            throw std::runtime_error("unexpected empty server response");
+        throw std::runtime_error("unexpected server response: " + line);
+    }
     return line;
 }
 
