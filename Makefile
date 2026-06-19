@@ -19,7 +19,8 @@ SERVER_SRC = \
 	server/src/protocol/CommandQueue.cpp \
 	server/src/protocol/GuiProtocol.cpp \
 	common/src/Socket.cpp \
-	common/src/Buffer.cpp
+	common/src/Buffer.cpp \
+	server/src/World.cpp
 
 GUI_SRC = \
 	gui/src/main.cpp \

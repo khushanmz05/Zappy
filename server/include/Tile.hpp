@@ -5,4 +5,10 @@
 #ifndef TILE_HPP
 #define TILE_HPP
 
-#endif //TILE_HPP
+struct Tile {
+    int x = 0;
+    int y = 0;
+    int resources[7] = {0};
+};
+
+#endif // TILE_HPP

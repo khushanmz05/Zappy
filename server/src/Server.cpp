@@ -17,8 +17,9 @@ static std::string cleanLine(const std::string &line)
 }
 
 Server::Server(const Config &config)
-    : _config(config), _serverFd(-1)
+    : _config(config), _world(), _serverFd(-1)
 {
+    _world.resize(_config.width, _config.height);
     _serverFd = createServerSocket(_config.port);
 }
 
@@ -46,7 +47,6 @@ void Server::buildPollFds()
     _fds.push_back({_serverFd, POLLIN, 0});
     for (auto &client : _clients) {
         short events = POLLIN;
-
         if (!client.output().empty())
             events |= POLLOUT;
         _fds.push_back({client.getFd(), events, 0});
@@ -69,7 +69,6 @@ void Server::handlePollEvents()
 void Server::acceptClient()
 {
     int fd = accept(_serverFd, nullptr, nullptr);
-
     if (fd == -1)
         return;
     if (setNonBlocking(fd) == -1) {
@@ -78,14 +77,12 @@ void Server::acceptClient()
     }
     _clients.emplace_back(fd);
     _clients.back().output().append("WELCOME\n");
-    std::cout << "New client connected: " << fd << std::endl;
 }
 
 void Server::readClient(std::size_t index)
 {
     char buffer[1024];
     ssize_t size = read(_clients[index].getFd(), buffer, sizeof(buffer));
-
     if (size <= 0) {
         closeClient(index);
         return;
@@ -97,9 +94,7 @@ void Server::readClient(std::size_t index)
 void Server::writeClient(std::size_t index)
 {
     Client &client = _clients[index];
-    ssize_t size = write(client.getFd(), client.output().data().c_str(),
-        client.output().size());
-
+    ssize_t size = write(client.getFd(), client.output().data().c_str(), client.output().size());
     if (size <= 0) {
         closeClient(index);
         return;
@@ -111,14 +106,13 @@ void Server::processClientLines(Client &client)
 {
     while (client.input().hasLine()) {
         std::string line = cleanLine(client.input().popLine());
-
         handleLine(client, line);
     }
 }
 
 void Server::handleGuiCommand(Client &client, const std::string &line)
 {
-    client.output().append(GuiProtocol::handleCommand(_config, line));
+    client.output().append(GuiProtocol::handleCommand(_config, _world, line));
 }
 
 void Server::handleLine(Client &client, const std::string &line)
@@ -141,7 +135,6 @@ void Server::handleLine(Client &client, const std::string &line)
 void Server::handleAiCommand(Client &client, const std::string &line)
 {
     Command command = CommandParser::parseAiCommand(line);
-
     if (!command.isValid()) {
         client.output().append("ko\n");
         return;
@@ -169,6 +162,9 @@ void Server::authenticateGui(Client &client)
     client.output().append(" ");
     client.output().append(std::to_string(_config.height));
     client.output().append("\n");
+    client.output().append(GuiProtocol::handleCommand(_config, _world, "mct"));
+    for (const auto &team : _config.teams)
+        client.output().append("tna " + team + "\n");
 }
 
 bool Server::authenticateAi(Client &client, const std::string &line)
@@ -196,10 +192,6 @@ void Server::closeClient(std::size_t index)
 
 void Server::removeDeadClients()
 {
-    _clients.erase(
-        std::remove_if(_clients.begin(), _clients.end(),
-            [](const Client &client) {
-                return !client.isAlive();
-            }),
-        _clients.end());
+    _clients.erase(std::remove_if(_clients.begin(), _clients.end(),
+        [](const Client &client) { return !client.isAlive(); }), _clients.end());
 }
