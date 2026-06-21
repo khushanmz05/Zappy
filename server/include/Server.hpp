@@ -36,7 +36,9 @@ private:
 
     void buildPollFds();
     void handlePollEvents();
-
+    int getConnectedPlayers(const std::string &team) const;
+    int getAvailableSlots(const std::string &team) const;
+    
     void acceptClient();
     void readClient(std::size_t index);
     void writeClient(std::size_t index);

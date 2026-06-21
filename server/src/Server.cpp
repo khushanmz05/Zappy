@@ -255,11 +255,17 @@ bool Server::authenticateAi(Client &client, const std::string &line)
     for (const auto &team : _config.teams) {
         if (line != team)
             continue;
+        if (getAvailableSlots(team) <= 0) {
+            client.output().append("ko\n");
+            return true;
+        }
         client.setType(ClientType::Ai);
         client.setAuthenticated(true);
-        client.createPlayer(_nextPlayerId, team, _config.width, _config.height);
-            ++_nextPlayerId;
-        client.output().append(std::to_string(_config.clientsNb));
+        client.createPlayer(_nextPlayerId, team,
+            _config.width, _config.height);
+        ++_nextPlayerId;
+        client.output().append(
+            std::to_string(getAvailableSlots(team)));
         client.output().append("\n");
         client.output().append(std::to_string(_config.width));
         client.output().append(" ");
@@ -413,13 +419,32 @@ std::string Server::executeSet(Client &client,
 
 std::string Server::executeConnectNbr(const Client &client) const
 {
+    return std::to_string(
+        getAvailableSlots(client.player().team)) + "\n";
+}
+
+int Server::getConnectedPlayers(const std::string &team) const
+{
     int connected = 0;
 
-    for (const auto &other : _clients) {
-        if (other.getType() == ClientType::Ai && other.hasPlayer()
-            && other.player().team == client.player().team)
+    for (const auto &client : _clients) {
+        if (client.getType() != ClientType::Ai)
+            continue;
+        if (!client.hasPlayer())
+            continue;
+        if (!client.isAlive())
+            continue;
+        if (client.player().team == team)
             ++connected;
     }
-    return std::to_string(
-        std::max(0, _config.clientsNb - connected)) + "\n";
+    return connected;
+}
+
+int Server::getAvailableSlots(const std::string &team) const
+{
+    int available = _config.clientsNb - getConnectedPlayers(team);
+
+    if (available < 0)
+        return 0;
+    return available;
 }
