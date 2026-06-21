@@ -4,7 +4,7 @@
 
 Client::Client(int clientFd)
     : _fd(clientFd), _authenticated(false), _type(ClientType::Unknown),
-    _hasPlayer(false)
+    _hasPlayer(false), _hasRunningCommand(false)
 {
 }
 
@@ -86,4 +86,38 @@ void Client::createPlayer(int id, const std::string &team, int width, int height
     _player.level = 1;
     _player.inventory.fill(0);
     _player.inventory[0] = 10;
+}
+
+bool Client::hasRunningCommand() const
+{
+    return _hasRunningCommand;
+}
+
+const Command &Client::runningCommand() const
+{
+    return _runningCommand;
+}
+
+void Client::startCommand(const Command &command,
+    std::chrono::steady_clock::time_point endTime)
+{
+    _runningCommand = command;
+    _commandEnd = endTime;
+    _hasRunningCommand = true;
+}
+
+bool Client::commandFinished() const
+{
+    return _hasRunningCommand
+        && std::chrono::steady_clock::now() >= _commandEnd;
+}
+
+void Client::clearRunningCommand()
+{
+    _hasRunningCommand = false;
+}
+
+std::chrono::steady_clock::time_point Client::commandEnd() const
+{
+    return _commandEnd;
 }

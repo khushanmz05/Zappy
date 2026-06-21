@@ -5,6 +5,8 @@
 #include "CommandQueue.hpp"
 #include "PlayerState.hpp"
 
+#include <chrono>
+
 class Client {
 public:
     explicit Client(int clientFd);
@@ -27,6 +29,13 @@ public:
     PlayerState &player();
     const PlayerState &player() const;
     void createPlayer(int id, const std::string &team, int width, int height);
+    bool hasRunningCommand() const;
+    const Command &runningCommand() const;
+    void startCommand(const Command &command,
+        std::chrono::steady_clock::time_point endTime);
+    bool commandFinished() const;
+    void clearRunningCommand();
+    std::chrono::steady_clock::time_point commandEnd() const;
 
 private:
     int _fd;
@@ -37,4 +46,7 @@ private:
     CommandQueue _commands;
     bool _hasPlayer;
     PlayerState _player;
+    bool _hasRunningCommand;
+    Command _runningCommand;
+    std::chrono::steady_clock::time_point _commandEnd;
 };

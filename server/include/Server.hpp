@@ -8,6 +8,15 @@
 #include <poll.h>
 #include <string>
 #include <vector>
+#include <algorithm>
+#include <iostream>
+#include <stdexcept>
+#include <sys/socket.h>
+#include <unistd.h>
+#include <array>
+#include <chrono>
+#include <cerrno>
+
 
 struct ServerPlayer {
     int id;
@@ -42,7 +51,6 @@ private:
     void acceptClient();
     void readClient(std::size_t index);
     void writeClient(std::size_t index);
-    void executeQueuedCommands();
     void executeCommand(Client &client, const Command &command);
     void processClientLines(Client &client);
     void handleLine(Client &client, const std::string &line);
@@ -62,6 +70,11 @@ private:
 
     void closeClient(std::size_t index);
     void removeDeadClients();
+    void updateAiCommands();
+    void startNextCommand(Client &client);
+    void finishCommand(Client &client);
+    int getCommandDuration(CommandType type) const;
+    int getPollTimeout() const;
 };
 
 #endif //SERVER_HPP

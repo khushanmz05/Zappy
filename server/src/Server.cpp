@@ -3,14 +3,6 @@
 #include "Socket.hpp"
 #include "GuiProtocol.hpp"
 
-#include <algorithm>
-#include <iostream>
-#include <stdexcept>
-#include <sys/socket.h>
-#include <unistd.h>
-#include <array>
-#include <cerrno>
-
 static std::string cleanLine(const std::string &line)
 {
     std::size_t end = line.find_last_not_of(" \t\r");
@@ -37,26 +29,19 @@ Server::~Server()
 
 void Server::run()
 {
+    int timeout = 0;
+
     while (true) {
+        updateAiCommands();
         buildPollFds();
-        if (poll(_fds.data(), _fds.size(), -1) == -1) {
+        timeout = getPollTimeout();
+        if (poll(_fds.data(), _fds.size(), timeout) == -1) {
             if (errno == EINTR)
                 continue;
             throw std::runtime_error("poll failed");
         }
         handlePollEvents();
-        executeQueuedCommands();
-    }
-}
-
-void Server::executeQueuedCommands()
-{
-    for (auto &client : _clients) {
-        if (client.getType() != ClientType::Ai || !client.hasPlayer())
-            continue;
-        if (client.commands().empty())
-            continue;
-        executeCommand(client, client.commands().pop());
+        updateAiCommands();
     }
 }
 
@@ -217,11 +202,13 @@ void Server::handleLine(Client &client, const std::string &line)
 void Server::handleAiCommand(Client &client, const std::string &line)
 {
     Command command = CommandParser::parseAiCommand(line);
+
     if (!command.isValid()) {
         client.output().append("ko\n");
         return;
     }
-    client.commands().push(command);
+    if (!client.commands().push(command))
+        client.output().append("ko\n");
 }
 
 void Server::authenticateClient(Client &client, const std::string &line)
@@ -447,4 +434,78 @@ int Server::getAvailableSlots(const std::string &team) const
     if (available < 0)
         return 0;
     return available;
+}
+
+int Server::getCommandDuration(CommandType type) const
+{
+    if (type == CommandType::Inventory)
+        return 1;
+    if (type == CommandType::ConnectNbr)
+        return 0;
+    if (type == CommandType::Incantation)
+        return 300;
+    if (type == CommandType::Fork)
+        return 42;
+    if (type == CommandType::Broadcast)
+        return 7;
+    if (type == CommandType::Eject)
+        return 7;
+    return 7;
+}
+
+void Server::startNextCommand(Client &client)
+{
+    Command command;
+    int duration = 0;
+    long long milliseconds = 0;
+
+    if (client.hasRunningCommand() || client.commands().empty())
+        return;
+    command = client.commands().pop();
+    duration = getCommandDuration(command.getType());
+    milliseconds = duration * 1000LL / _config.freq;
+    client.startCommand(command, std::chrono::steady_clock::now()
+        + std::chrono::milliseconds(milliseconds));
+}
+
+void Server::finishCommand(Client &client)
+{
+    Command command;
+
+    if (!client.commandFinished())
+        return;
+    command = client.runningCommand();
+    client.clearRunningCommand();
+    executeCommand(client, command);
+}
+
+void Server::updateAiCommands()
+{
+    for (auto &client : _clients) {
+        if (!client.isAlive())
+            continue;
+        if (client.getType() != ClientType::Ai)
+            continue;
+        finishCommand(client);
+        startNextCommand(client);
+    }
+}
+
+int Server::getPollTimeout() const
+{
+    int timeout = -1;
+    auto now = std::chrono::steady_clock::now();
+
+    for (const auto &client : _clients) {
+        if (!client.hasRunningCommand())
+            continue;
+        auto end = client.commandEnd();
+        auto remaining = std::chrono::duration_cast<
+            std::chrono::milliseconds>(end - now).count();
+        if (remaining < 0)
+            remaining = 0;
+        if (timeout == -1 || remaining < timeout)
+            timeout = static_cast<int>(remaining);
+    }
+    return timeout;
 }
