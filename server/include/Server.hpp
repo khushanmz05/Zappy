@@ -50,6 +50,8 @@ private:
     void authenticateGui(Client &client);
     bool authenticateAi(Client &client, const std::string &line);
     std::vector<PlayerState> getPlayerStates() const;
+    std::string executeInventory(const Client &client) const;
+    std::string executeLook(const Client &client) const;
 
     void closeClient(std::size_t index);
     void removeDeadClients();

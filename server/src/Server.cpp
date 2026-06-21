@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <array>
 
 static std::string cleanLine(const std::string &line)
 {
@@ -255,4 +256,44 @@ std::vector<PlayerState> Server::getPlayerStates() const
             players.push_back(client.player());
     }
     return players;
+}
+
+std::string Server::executeInventory(const Client &client) const
+{
+    static const std::array<std::string, 7> names = {
+        "food", "linemate", "deraumere", "sibur",
+        "mendiane", "phiras", "thystame"
+    };
+    std::string response = "[";
+
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        if (i != 0)
+            response += ", ";
+        response += names[i] + " "
+            + std::to_string(client.player().inventory[i]);
+    }
+    return response + "]\n";
+}
+
+static std::string tileContent(const Tile &tile)
+{
+    static const std::array<std::string, 7> names = {
+        "food", "linemate", "deraumere", "sibur",
+        "mendiane", "phiras", "thystame"
+    };
+    std::string content = "player";
+
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        for (int amount = 0; amount < tile.resources[i]; ++amount)
+            content += " " + names[i];
+    }
+    return content;
+}
+
+std::string Server::executeLook(const Client &client) const
+{
+    const PlayerState &player = client.player();
+    const Tile &tile = _world.getTile(player.x, player.y);
+
+    return "[" + tileContent(tile) + "]\n";
 }
