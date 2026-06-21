@@ -9,12 +9,12 @@
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Window/VideoMode.hpp>
 #include "../controller/GuiProtocolParser.hpp"
-#include "../controller/playercontroller.hpp"
+#include "../controller/PlayerController.hpp"
 #include "../controller/WorldController.hpp"
-#include "../model/world.hpp"
-#include "../network/networkclient.hpp"
-#include "../render/camera.hpp"
-#include "../render/render.hpp"
+#include "../model/World.hpp"
+#include "../network/NetworkClient.hpp"
+#include "../render/Camera.hpp"
+#include "../render/Render.hpp"
 
 class Game {
 public:

@@ -112,7 +112,7 @@ void Server::processClientLines(Client &client)
 
 void Server::handleGuiCommand(Client &client, const std::string &line)
 {
-    client.output().append(GuiProtocol::handleCommand(_config,
+    client.output().append(GuiProtocol::handleCommand(_config, _world,
         getPlayerStates(), line));
 }
 void Server::handleLine(Client &client, const std::string &line)
@@ -162,7 +162,8 @@ void Server::authenticateGui(Client &client)
     client.output().append(" ");
     client.output().append(std::to_string(_config.height));
     client.output().append("\n");
-    client.output().append(GuiProtocol::handleCommand(_config, _world, "mct"));
+    client.output().append(GuiProtocol::handleCommand(_config, _world,
+        getPlayerStates(), "mct"));
     for (const auto &team : _config.teams)
         client.output().append("tna " + team + "\n");
 }

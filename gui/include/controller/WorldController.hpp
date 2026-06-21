@@ -7,7 +7,7 @@
 
 #include <sstream>
 #include <string>
-#include "../model/world.hpp"
+#include "../model/World.hpp"
 
 class WorldController {
 public:
