@@ -40,7 +40,8 @@ private:
     void acceptClient();
     void readClient(std::size_t index);
     void writeClient(std::size_t index);
-
+    void executeQueuedCommands();
+    void executeCommand(Client &client, const Command &command);
     void processClientLines(Client &client);
     void handleLine(Client &client, const std::string &line);
     void handleAiCommand(Client &client, const std::string &line);

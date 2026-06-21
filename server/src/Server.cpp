@@ -38,6 +38,49 @@ void Server::run()
         if (poll(_fds.data(), _fds.size(), -1) == -1)
             throw std::runtime_error("poll failed");
         handlePollEvents();
+        executeQueuedCommands();
+    }
+}
+
+void Server::executeQueuedCommands()
+{
+    for (auto &client : _clients) {
+        if (client.getType() != ClientType::Ai || !client.hasPlayer())
+            continue;
+        if (client.commands().empty())
+            continue;
+        executeCommand(client, client.commands().pop());
+    }
+}
+
+void Server::executeCommand(Client &client, const Command &command)
+{
+    switch (command.getType()) {
+        case CommandType::Inventory:
+            client.output().append(executeInventory(client));
+            break;
+        case CommandType::Look:
+            client.output().append(executeLook(client));
+            break;
+        case CommandType::Forward:
+        case CommandType::Right:
+        case CommandType::Left:
+            client.output().append(executeMove(client, command.getType()));
+            break;
+        case CommandType::Take:
+            client.output().append(
+                executeTake(client, command.getArgument()));
+            break;
+        case CommandType::Set:
+            client.output().append(
+                executeSet(client, command.getArgument()));
+            break;
+        case CommandType::ConnectNbr:
+            client.output().append(executeConnectNbr(client));
+            break;
+        default:
+            client.output().append("ko\n");
+            break;
     }
 }
 
