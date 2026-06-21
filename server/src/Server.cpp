@@ -297,3 +297,35 @@ std::string Server::executeLook(const Client &client) const
 
     return "[" + tileContent(tile) + "]\n";
 }
+
+static int wrapCoordinate(int value, int limit)
+{
+    if (value < 0)
+        return limit - 1;
+    if (value >= limit)
+        return 0;
+    return value;
+}
+
+std::string Server::executeMove(Client &client, CommandType type)
+{
+    PlayerState &player = client.player();
+
+    if (type == CommandType::Right)
+        player.orientation = player.orientation % 4 + 1;
+    if (type == CommandType::Left)
+        player.orientation = (player.orientation + 2) % 4 + 1;
+    if (type != CommandType::Forward)
+        return "ok\n";
+    if (player.orientation == 1)
+        --player.y;
+    if (player.orientation == 2)
+        ++player.x;
+    if (player.orientation == 3)
+        ++player.y;
+    if (player.orientation == 4)
+        --player.x;
+    player.x = wrapCoordinate(player.x, _world.getWidth());
+    player.y = wrapCoordinate(player.y, _world.getHeight());
+    return "ok\n";
+}
