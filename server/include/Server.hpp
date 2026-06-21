@@ -1,12 +1,23 @@
-#pragma once
+#ifndef SERVER_HPP
+#define SERVER_HPP
 
 #include "Client.hpp"
 #include "Config.hpp"
-#include "PlayerState.hpp"
+#include "../include/World.hpp"
 
 #include <poll.h>
 #include <string>
 #include <vector>
+
+struct ServerPlayer {
+    int id;
+    int x;
+    int y;
+    int orientation;
+    int level;
+    std::string team;
+    int inventory[7];
+};
 
 class Server {
 public:
@@ -17,6 +28,7 @@ public:
 
 private:
     Config _config;
+    World _world;
     int _serverFd;
     int _nextPlayerId;
     std::vector<Client> _clients;
@@ -41,3 +53,5 @@ private:
     void closeClient(std::size_t index);
     void removeDeadClients();
 };
+
+#endif //SERVER_HPP

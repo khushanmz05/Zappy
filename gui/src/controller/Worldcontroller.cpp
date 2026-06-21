@@ -4,71 +4,42 @@
 
 #include "../../include/controller/WorldController.hpp"
 
+#include <sstream>
+
 void WorldController::parseLine(const std::string &line)
 {
     std::istringstream iss(line);
     std::string cmd;
     iss >> cmd;
-
-    if (cmd == "msz") {
-        handleMsz(iss);
-    } else if (cmd == "bct") {
-        handleBct(iss);
-    } else if (cmd == "mct") {
-        handleMct();
-    } else if (cmd == "tna") {
-        handleTna(iss);
-    }
+    if (cmd == "msz") handleMsz(iss);
+    else if (cmd == "bct") handleBct(iss);
+    else if (cmd == "tna") handleTna(iss);
 }
 
 void WorldController::handleMsz(std::istringstream &iss)
 {
-    int width = 0;
-    int height = 0;
-    iss >> width >> height;
-    if (iss.fail()) {
-        return;
-    }
-    _world.resize(width, height);
+    int w = 0;
+    int h = 0;
+    iss >> w >> h;
+    if (!iss.fail()) _world.resize(w, h);
 }
 
 void WorldController::handleBct(std::istringstream &iss)
 {
-    int x = 0;
-    int y = 0;
-    int q0 = 0;
-    int q1 = 0;
-    int q2 = 0;
-    int q3 = 0;
-    int q4 = 0;
-    int q5 = 0;
-    int q6 = 0;
+    int x = 0, y = 0;
+    int q[7] = {0};
 
-    iss >> x >> y >> q0 >> q1 >> q2 >> q3 >> q4 >> q5 >> q6;
-    if (iss.fail() || !_world.isInitialized()) {
-        return;
-    }
+    iss >> x >> y >> q[0] >> q[1] >> q[2] >> q[3] >> q[4] >> q[5] >> q[6];
+    if (iss.fail() || _world.getWidth() <= 0 || _world.getHeight() <= 0) return;
 
-    Tile &tile = _world.getTile(x, y);
-    tile.resources[0] = q0;
-    tile.resources[1] = q1;
-    tile.resources[2] = q2;
-    tile.resources[3] = q3;
-    tile.resources[4] = q4;
-    tile.resources[5] = q5;
-    tile.resources[6] = q6;
-}
-
-void WorldController::handleMct()
-{
+    Tile &t = _world.getTile(x, y);
+    t.x = x;
+    t.y = y;
+    for (int i = 0; i < 7; ++i)
+        t.resources[i] = q[i];
 }
 
 void WorldController::handleTna(std::istringstream &iss)
 {
-    std::string teamName;
-    iss >> teamName;
-    if (iss.fail()) {
-        return;
-    }
-    _world.addTeam(teamName);
+    (void)iss;
 }

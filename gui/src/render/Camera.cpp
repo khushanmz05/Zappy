@@ -2,7 +2,7 @@
 // Created by alexl on 15/06/2026.
 //
 
-#include "../../include/render/camera.hpp"
+#include "../../include/render/Camera.hpp"
 
 #include <SFML/Graphics/RenderWindow.hpp>
 

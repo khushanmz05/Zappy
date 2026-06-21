@@ -1,4 +1,4 @@
-#include "../../include/render/render.hpp"
+#include "../../include/render/Render.hpp"
 
 #include <algorithm>
 
@@ -79,9 +79,8 @@ void Renderer::renderResources()
             int col = 0;
 
             for (int r = 0; r < 7; ++r) {
-                if (tile.resources[static_cast<std::size_t>(r)] <= 0) {
+                if (tile.resources[r] <= 0)
                     continue;
-                }
                 circle.setRadius(dot);
                 circle.setFillColor(RESOURCE_COLORS[r]);
                 circle.setPosition(tx + static_cast<float>(col) * (dot * 2.f + 2.f), ty);

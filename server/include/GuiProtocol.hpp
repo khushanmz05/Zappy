@@ -1,40 +1,25 @@
+#ifndef GUI_PROTOCOL_HPP
+#define GUI_PROTOCOL_HPP
+
 #pragma once
 
 #include "Config.hpp"
-#include "PlayerState.hpp"
+#include "World.hpp"
 
 #include <string>
 #include <vector>
 
 class GuiProtocol {
 public:
-    static std::string handleCommand(const Config &config, const std::string &line);
-    static std::string handleCommand(const Config &config, const std::vector<PlayerState> &players, const std::string &line);
+    static std::string handleCommand(const Config &config, const World &world,
+        const std::string &line);
 
 private:
-    enum class CommandType {
-        Msz,
-        Bct,
-        Mct,
-        Tna,
-        Sgt,
-        Ppo,
-        Plv,
-        Pin,
-        Unknown
-    };
-
-    static CommandType getCommandType(const std::string &line);
-    static std::string getCommandName(const std::string &line);
-
-    static std::string handleMsz(const Config &config);
-    static std::string handleBct(const Config &config, const std::string &line);
-    static std::string handleMct(const Config &config);
-    static std::string handleTna(const Config &config);
-    static std::string handleSgt(const Config &config);
-    static std::string handlePpo(const std::vector<PlayerState> &players, const std::string &line);
-    static std::string handlePlv(const std::vector<PlayerState> &players, const std::string &line);
-    static std::string handlePin(const std::vector<PlayerState> &players, const std::string &line);
+    static std::string makeMsz(const Config &config);
+    static std::string makeBct(const World &world, int x, int y);
+    static std::string makeMct(const World &world);
+    static std::string makeTna(const Config &config);
+    static std::string makeSgt(const Config &config);
 
     static bool parseBct(const Config &config, const std::string &line, int &x, int &y);
     static bool parsePlayerId(const std::string &line, const std::string &name, int &id);
@@ -46,3 +31,5 @@ private:
     static std::string makePlv(const PlayerState &player);
     static std::string makePin(const PlayerState &player);
 };
+
+#endif //GUI_PROTOCOL_HPP
