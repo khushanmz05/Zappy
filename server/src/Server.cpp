@@ -9,6 +9,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 #include <array>
+#include <cerrno>
 
 static std::string cleanLine(const std::string &line)
 {
@@ -38,8 +39,11 @@ void Server::run()
 {
     while (true) {
         buildPollFds();
-        if (poll(_fds.data(), _fds.size(), -1) == -1)
+        if (poll(_fds.data(), _fds.size(), -1) == -1) {
+            if (errno == EINTR)
+                continue;
             throw std::runtime_error("poll failed");
+        }
         handlePollEvents();
         executeQueuedCommands();
     }
@@ -99,24 +103,43 @@ void Server::buildPollFds()
     }
 }
 
+void Server::handleClientEvent(std::size_t pollIndex)
+{
+    std::size_t clientIndex = pollIndex - 1;
+    short events = _fds[pollIndex].revents;
+
+    if (events & (POLLERR | POLLHUP | POLLNVAL)) {
+        closeClient(clientIndex);
+        return;
+    }
+    if (events & POLLIN)
+        readClient(clientIndex);
+    if (!_clients[clientIndex].isAlive())
+        return;
+    if (events & POLLOUT)
+        writeClient(clientIndex);
+}
+
 void Server::handlePollEvents()
 {
     if (_fds[0].revents & POLLIN)
         acceptClient();
-    for (std::size_t i = 1; i < _fds.size(); ++i) {
-        if (_fds[i].revents & POLLIN)
-            readClient(i - 1);
-        if (_fds[i].revents & POLLOUT)
-            writeClient(i - 1);
-    }
+    for (std::size_t i = 1; i < _fds.size(); ++i)
+        handleClientEvent(i);
     removeDeadClients();
 }
 
 void Server::acceptClient()
 {
     int fd = accept(_serverFd, nullptr, nullptr);
-    if (fd == -1)
+
+    if (fd == -1) {
+        if (errno == EAGAIN || errno == EWOULDBLOCK
+            || errno == EINTR)
+            return;
+        std::cerr << "accept failed\n";
         return;
+    }
     if (setNonBlocking(fd) == -1) {
         close(fd);
         return;
@@ -129,23 +152,36 @@ void Server::readClient(std::size_t index)
 {
     char buffer[1024];
     ssize_t size = read(_clients[index].getFd(), buffer, sizeof(buffer));
-    if (size <= 0) {
+
+    if (size > 0) {
+        _clients[index].input().append(
+            buffer, static_cast<std::size_t>(size));
+        processClientLines(_clients[index]);
+        return;
+    }
+    if (size == 0) {
         closeClient(index);
         return;
     }
-    _clients[index].input().append(buffer, static_cast<std::size_t>(size));
-    processClientLines(_clients[index]);
+    if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+        return;
+    closeClient(index);
 }
 
 void Server::writeClient(std::size_t index)
 {
     Client &client = _clients[index];
-    ssize_t size = write(client.getFd(), client.output().data().c_str(), client.output().size());
-    if (size <= 0) {
-        closeClient(index);
+    ssize_t size = write(client.getFd(),
+        client.output().data().c_str(), client.output().size());
+
+    if (size > 0) {
+        client.output().consume(static_cast<std::size_t>(size));
         return;
     }
-    client.output().consume(static_cast<std::size_t>(size));
+    if (size == -1
+        && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR))
+        return;
+    closeClient(index);
 }
 
 void Server::processClientLines(Client &client)
