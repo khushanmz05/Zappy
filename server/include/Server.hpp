@@ -55,7 +55,8 @@ private:
     std::string executeMove(Client &client, CommandType type);
     std::string executeTake(Client &client, const std::string &resource);
     std::string executeSet(Client &client, const std::string &resource);
-
+    std::string executeConnectNbr(const Client &client) const;
+    
     void closeClient(std::size_t index);
     void removeDeadClients();
 };

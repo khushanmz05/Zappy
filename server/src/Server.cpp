@@ -372,3 +372,16 @@ std::string Server::executeSet(Client &client,
     ++tile.resources[index];
     return "ok\n";
 }
+
+std::string Server::executeConnectNbr(const Client &client) const
+{
+    int connected = 0;
+
+    for (const auto &other : _clients) {
+        if (other.getType() == ClientType::Ai && other.hasPlayer()
+            && other.player().team == client.player().team)
+            ++connected;
+    }
+    return std::to_string(
+        std::max(0, _config.clientsNb - connected)) + "\n";
+}
