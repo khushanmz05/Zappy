@@ -12,9 +12,11 @@
 
 static std::string cleanLine(const std::string &line)
 {
-    if (!line.empty() && line.back() == '\r')
-        return line.substr(0, line.size() - 1);
-    return line;
+    std::size_t end = line.find_last_not_of(" \t\r");
+
+    if (end == std::string::npos)
+        return "";
+    return line.substr(0, end + 1);
 }
 
 Server::Server(const Config &config)
