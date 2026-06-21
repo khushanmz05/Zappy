@@ -33,6 +33,7 @@ void Server::run()
 
     while (true) {
         updateAiCommands();
+        updateFoodTimers();
         buildPollFds();
         timeout = getPollTimeout();
         if (poll(_fds.data(), _fds.size(), timeout) == -1) {
@@ -42,6 +43,7 @@ void Server::run()
         }
         handlePollEvents();
         updateAiCommands();
+        updateFoodTimers();
     }
 }
 
@@ -82,6 +84,7 @@ void Server::buildPollFds()
     _fds.push_back({_serverFd, POLLIN, 0});
     for (auto &client : _clients) {
         short events = POLLIN;
+
         if (!client.output().empty())
             events |= POLLOUT;
         _fds.push_back({client.getFd(), events, 0});
@@ -119,8 +122,7 @@ void Server::acceptClient()
     int fd = accept(_serverFd, nullptr, nullptr);
 
     if (fd == -1) {
-        if (errno == EAGAIN || errno == EWOULDBLOCK
-            || errno == EINTR)
+        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
             return;
         std::cerr << "accept failed\n";
         return;
@@ -156,11 +158,13 @@ void Server::readClient(std::size_t index)
 void Server::writeClient(std::size_t index)
 {
     Client &client = _clients[index];
-    ssize_t size = write(client.getFd(),
-        client.output().data().c_str(), client.output().size());
+    ssize_t size = write(client.getFd(), client.output().data().c_str(),
+        client.output().size());
 
     if (size > 0) {
         client.output().consume(static_cast<std::size_t>(size));
+        if (client.output().empty() && client.shouldCloseAfterWrite())
+            closeClient(index);
         return;
     }
     if (size == -1
@@ -173,6 +177,7 @@ void Server::processClientLines(Client &client)
 {
     while (client.input().hasLine()) {
         std::string line = cleanLine(client.input().popLine());
+
         handleLine(client, line);
     }
 }
@@ -182,6 +187,7 @@ void Server::handleGuiCommand(Client &client, const std::string &line)
     client.output().append(GuiProtocol::handleCommand(_config, _world,
         getPlayerStates(), line));
 }
+
 void Server::handleLine(Client &client, const std::string &line)
 {
     if (!client.isAuthenticated()) {
@@ -250,9 +256,10 @@ bool Server::authenticateAi(Client &client, const std::string &line)
         client.setAuthenticated(true);
         client.createPlayer(_nextPlayerId, team,
             _config.width, _config.height);
+        client.startFoodTimer(std::chrono::steady_clock::now()
+            + std::chrono::milliseconds(getFoodTickMilliseconds()));
         ++_nextPlayerId;
-        client.output().append(
-            std::to_string(getAvailableSlots(team)));
+        client.output().append(std::to_string(getAvailableSlots(team)));
         client.output().append("\n");
         client.output().append(std::to_string(_config.width));
         client.output().append(" ");
@@ -406,8 +413,7 @@ std::string Server::executeSet(Client &client,
 
 std::string Server::executeConnectNbr(const Client &client) const
 {
-    return std::to_string(
-        getAvailableSlots(client.player().team)) + "\n";
+    return std::to_string(getAvailableSlots(client.player().team)) + "\n";
 }
 
 int Server::getConnectedPlayers(const std::string &team) const
@@ -446,10 +452,6 @@ int Server::getCommandDuration(CommandType type) const
         return 300;
     if (type == CommandType::Fork)
         return 42;
-    if (type == CommandType::Broadcast)
-        return 7;
-    if (type == CommandType::Eject)
-        return 7;
     return 7;
 }
 
@@ -486,8 +488,68 @@ void Server::updateAiCommands()
             continue;
         if (client.getType() != ClientType::Ai)
             continue;
+        if (client.shouldCloseAfterWrite())
+            continue;
         finishCommand(client);
         startNextCommand(client);
+    }
+}
+
+long long Server::getFoodTickMilliseconds() const
+{
+    return 126000LL / _config.freq;
+}
+
+void Server::broadcastToGui(const std::string &message)
+{
+    for (auto &client : _clients) {
+        if (!client.isAlive())
+            continue;
+        if (client.getType() != ClientType::Gui)
+            continue;
+        if (!client.isAuthenticated())
+            continue;
+        client.output().append(message);
+    }
+}
+
+void Server::killPlayer(Client &client)
+{
+    int playerId = client.player().id;
+
+    client.clearRunningCommand();
+    client.output().append("dead\n");
+    client.markForClose();
+    broadcastToGui("pdi #" + std::to_string(playerId) + "\n");
+}
+
+void Server::consumePlayerFood(Client &client)
+{
+    PlayerState &player = client.player();
+
+    if (player.inventory[0] > 0)
+        --player.inventory[0];
+    if (player.inventory[0] <= 0) {
+        killPlayer(client);
+        return;
+    }
+    client.scheduleNextFoodTick(std::chrono::steady_clock::now()
+        + std::chrono::milliseconds(getFoodTickMilliseconds()));
+}
+
+void Server::updateFoodTimers()
+{
+    for (auto &client : _clients) {
+        if (!client.isAlive())
+            continue;
+        if (client.getType() != ClientType::Ai)
+            continue;
+        if (!client.hasPlayer())
+            continue;
+        if (client.shouldCloseAfterWrite())
+            continue;
+        if (client.foodTickFinished())
+            consumePlayerFood(client);
     }
 }
 
@@ -497,15 +559,25 @@ int Server::getPollTimeout() const
     auto now = std::chrono::steady_clock::now();
 
     for (const auto &client : _clients) {
-        if (!client.hasRunningCommand())
-            continue;
-        auto end = client.commandEnd();
-        auto remaining = std::chrono::duration_cast<
-            std::chrono::milliseconds>(end - now).count();
-        if (remaining < 0)
-            remaining = 0;
-        if (timeout == -1 || remaining < timeout)
-            timeout = static_cast<int>(remaining);
+        if (client.hasRunningCommand()) {
+            auto remaining = std::chrono::duration_cast<
+                std::chrono::milliseconds>(client.commandEnd() - now).count();
+
+            if (remaining < 0)
+                remaining = 0;
+            if (timeout == -1 || remaining < timeout)
+                timeout = static_cast<int>(remaining);
+        }
+        if (client.getType() == ClientType::Ai && client.hasPlayer()
+            && !client.shouldCloseAfterWrite()) {
+            auto remaining = std::chrono::duration_cast<
+                std::chrono::milliseconds>(client.foodTickEnd() - now).count();
+
+            if (remaining < 0)
+                remaining = 0;
+            if (timeout == -1 || remaining < timeout)
+                timeout = static_cast<int>(remaining);
+        }
     }
     return timeout;
 }

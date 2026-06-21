@@ -4,7 +4,8 @@
 
 Client::Client(int clientFd)
     : _fd(clientFd), _authenticated(false), _type(ClientType::Unknown),
-    _hasPlayer(false), _hasRunningCommand(false)
+    _hasPlayer(false), _hasRunningCommand(false),
+    _closeAfterWrite(false)
 {
 }
 
@@ -120,4 +121,36 @@ void Client::clearRunningCommand()
 std::chrono::steady_clock::time_point Client::commandEnd() const
 {
     return _commandEnd;
+}
+
+void Client::startFoodTimer(
+    std::chrono::steady_clock::time_point nextFoodTime)
+{
+    _nextFoodTick = nextFoodTime;
+}
+
+bool Client::foodTickFinished() const
+{
+    return std::chrono::steady_clock::now() >= _nextFoodTick;
+}
+
+void Client::scheduleNextFoodTick(
+    std::chrono::steady_clock::time_point nextFoodTime)
+{
+    _nextFoodTick = nextFoodTime;
+}
+
+std::chrono::steady_clock::time_point Client::foodTickEnd() const
+{
+    return _nextFoodTick;
+}
+
+void Client::markForClose()
+{
+    _closeAfterWrite = true;
+}
+
+bool Client::shouldCloseAfterWrite() const
+{
+    return _closeAfterWrite;
 }

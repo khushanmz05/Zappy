@@ -51,6 +51,7 @@ private:
     void acceptClient();
     void readClient(std::size_t index);
     void writeClient(std::size_t index);
+    void executeQueuedCommands();
     void executeCommand(Client &client, const Command &command);
     void processClientLines(Client &client);
     void handleLine(Client &client, const std::string &line);
@@ -75,6 +76,11 @@ private:
     void finishCommand(Client &client);
     int getCommandDuration(CommandType type) const;
     int getPollTimeout() const;
+    void updateFoodTimers();
+    void consumePlayerFood(Client &client);
+    void killPlayer(Client &client);
+    void broadcastToGui(const std::string &message);
+    long long getFoodTickMilliseconds() const;
 };
 
 #endif //SERVER_HPP

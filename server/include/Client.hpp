@@ -36,6 +36,13 @@ public:
     bool commandFinished() const;
     void clearRunningCommand();
     std::chrono::steady_clock::time_point commandEnd() const;
+    void startFoodTimer(std::chrono::steady_clock::time_point nextFoodTime);
+    bool foodTickFinished() const;
+    void scheduleNextFoodTick(
+        std::chrono::steady_clock::time_point nextFoodTime);
+    std::chrono::steady_clock::time_point foodTickEnd() const;
+    void markForClose();
+    bool shouldCloseAfterWrite() const;
 
 private:
     int _fd;
@@ -49,4 +56,6 @@ private:
     bool _hasRunningCommand;
     Command _runningCommand;
     std::chrono::steady_clock::time_point _commandEnd;
+    std::chrono::steady_clock::time_point _nextFoodTick;
+    bool _closeAfterWrite;
 };
