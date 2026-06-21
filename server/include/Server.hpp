@@ -53,6 +53,8 @@ private:
     std::string executeInventory(const Client &client) const;
     std::string executeLook(const Client &client) const;
     std::string executeMove(Client &client, CommandType type);
+    std::string executeTake(Client &client, const std::string &resource);
+    std::string executeSet(Client &client, const std::string &resource);
 
     void closeClient(std::size_t index);
     void removeDeadClients();

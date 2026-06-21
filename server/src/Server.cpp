@@ -329,3 +329,46 @@ std::string Server::executeMove(Client &client, CommandType type)
     player.y = wrapCoordinate(player.y, _world.getHeight());
     return "ok\n";
 }
+
+static int resourceIndex(const std::string &resource)
+{
+    static const std::array<std::string, 7> names = {
+        "food", "linemate", "deraumere", "sibur",
+        "mendiane", "phiras", "thystame"
+    };
+
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        if (names[i] == resource)
+            return static_cast<int>(i);
+    }
+    return -1;
+}
+
+std::string Server::executeTake(Client &client,
+    const std::string &resource)
+{
+    int index = resourceIndex(resource);
+    PlayerState &player = client.player();
+    Tile &tile = _world.getTile(player.x, player.y);
+
+    if (index < 0 || tile.resources[index] <= 0)
+        return "ko\n";
+    --tile.resources[index];
+    ++player.inventory[static_cast<std::size_t>(index)];
+    return "ok\n";
+}
+
+std::string Server::executeSet(Client &client,
+    const std::string &resource)
+{
+    int index = resourceIndex(resource);
+    PlayerState &player = client.player();
+    Tile &tile = _world.getTile(player.x, player.y);
+
+    if (index < 0
+        || player.inventory[static_cast<std::size_t>(index)] <= 0)
+        return "ko\n";
+    --player.inventory[static_cast<std::size_t>(index)];
+    ++tile.resources[index];
+    return "ok\n";
+}
