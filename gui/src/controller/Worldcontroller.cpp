@@ -4,42 +4,90 @@
 
 #include "../../include/controller/WorldController.hpp"
 
+#include <map>
 #include <sstream>
 
 void WorldController::parseLine(const std::string &line)
 {
     std::istringstream iss(line);
     std::string cmd;
+
     iss >> cmd;
-    if (cmd == "msz") handleMsz(iss);
-    else if (cmd == "bct") handleBct(iss);
-    else if (cmd == "tna") handleTna(iss);
+    const std::map<std::string,
+        void (WorldController::*)(std::istringstream &)> handlers = {
+        {"msz", &WorldController::handleMsz},
+        {"bct", &WorldController::handleBct},
+        {"mct", &WorldController::handleMct},
+        {"tna", &WorldController::handleTna},
+        {"pic", &WorldController::handlePic},
+        {"pie", &WorldController::handlePie}
+    };
+    auto it = handlers.find(cmd);
+
+    if (it != handlers.end())
+        (this->*it->second)(iss);
 }
 
 void WorldController::handleMsz(std::istringstream &iss)
 {
-    int w = 0;
-    int h = 0;
-    iss >> w >> h;
-    if (!iss.fail()) _world.resize(w, h);
+    int width = 0;
+    int height = 0;
+
+    iss >> width >> height;
+    if (!iss.fail())
+        _world.resize(width, height);
 }
 
 void WorldController::handleBct(std::istringstream &iss)
 {
-    int x = 0, y = 0;
-    int q[7] = {0};
+    int x = 0;
+    int y = 0;
+    int resources[7] = {0};
 
-    iss >> x >> y >> q[0] >> q[1] >> q[2] >> q[3] >> q[4] >> q[5] >> q[6];
-    if (iss.fail() || _world.getWidth() <= 0 || _world.getHeight() <= 0) return;
-
-    Tile &t = _world.getTile(x, y);
-    t.x = x;
-    t.y = y;
+    iss >> x >> y;
     for (int i = 0; i < 7; ++i)
-        t.resources[i] = q[i];
+        iss >> resources[i];
+    if (iss.fail() || !_world.isInitialized())
+        return;
+    Tile &tile = _world.getTile(x, y);
+    for (int i = 0; i < 7; ++i)
+        tile.resources[i] = resources[i];
+}
+
+void WorldController::handleMct(std::istringstream &iss)
+{
+    (void)iss;
 }
 
 void WorldController::handleTna(std::istringstream &iss)
 {
-    (void)iss;
+    std::string teamName;
+
+    iss >> teamName;
+    if (!iss.fail())
+        _world.addTeam(teamName);
+}
+
+void WorldController::handlePic(std::istringstream &iss)
+{
+    int x = 0;
+    int y = 0;
+    int level = 0;
+
+    iss >> x >> y >> level;
+    if (iss.fail() || !_world.isInitialized())
+        return;
+    _world.startIncantation(x, y);
+}
+
+void WorldController::handlePie(std::istringstream &iss)
+{
+    int x = 0;
+    int y = 0;
+    int result = 0;
+
+    iss >> x >> y >> result;
+    if (iss.fail() || !_world.isInitialized())
+        return;
+    _world.stopIncantation(x, y);
 }

@@ -20,8 +20,18 @@ const sf::Color RESOURCE_COLORS[7] = {
 Renderer::Renderer(sf::RenderWindow &window, const World &world, const PlayerController &players)
     : _window(window), _world(world), _players(players)
 {
+    if (!_font.loadFromFile("gui/assets/font.ttf"))
+        throw std::runtime_error("Cannot load font");
     computeLayout();
 }
+
+void Renderer::addDebugLine(const std::string &line)
+{
+    _debugLines.push_back(line);
+    if (static_cast<int>(_debugLines.size()) > MAX_DEBUG_LINES)
+        _debugLines.pop_front();
+}
+
 
 void Renderer::computeLayout()
 {
@@ -48,7 +58,45 @@ void Renderer::render()
         renderResources();
         renderPlayers();
     }
+    renderDebugPanel();
     _window.display();
+}
+
+void Renderer::renderDebugPanel()
+{
+    sf::RectangleShape panel(sf::Vector2f(300.f, 720.f));
+    panel.setFillColor(sf::Color(0, 0, 0, 160));
+    panel.setPosition(980.f, 0.f);
+    _window.draw(panel);
+
+    sf::Text text;
+    text.setFont(_font);
+    text.setCharacterSize(12);
+    text.setFillColor(sf::Color(180, 255, 180));
+
+    std::string header = "=== DEBUG ===\n";
+    header += std::string(_connected ? "Connected: yes" : "Status: DISCONNECTED") + "\n";
+    header += "Map: " + std::to_string(_world.getWidth()) + "x" + std::to_string(_world.getHeight()) + "\n";
+    header += "Players: " + std::to_string(_players.getPlayers().size()) + "\n";
+    header += "-------------\n";
+
+    text.setString(header);
+    text.setPosition(985.f, 5.f);
+    _window.draw(text);
+
+    sf::Text lineText;
+    lineText.setFont(_font);
+    lineText.setCharacterSize(11);
+    lineText.setFillColor(sf::Color(150, 220, 255));
+
+    float y = 90.f;
+    for (const std::string &line : _debugLines) {
+        std::string display = line.size() > 35 ? line.substr(0, 35) + "..." : line;
+        lineText.setString(display);
+        lineText.setPosition(985.f, y);
+        _window.draw(lineText);
+        y += 15.f;
+    }
 }
 
 void Renderer::renderMap()
@@ -58,10 +106,22 @@ void Renderer::renderMap()
     tile.setOutlineThickness(1.f);
     tile.setOutlineColor(sf::Color(60, 60, 75));
 
+    sf::RectangleShape glow(sf::Vector2f(_tileSize - 1.f, _tileSize - 1.f));
+    glow.setFillColor(sf::Color(0, 0, 0, 0));
+    glow.setOutlineThickness(3.f);
+    glow.setOutlineColor(sf::Color(255, 220, 50, 200));
+
     for (int y = 0; y < _world.getHeight(); ++y) {
         for (int x = 0; x < _world.getWidth(); ++x) {
-            tile.setPosition(_offsetX + static_cast<float>(x) * _tileSize, _offsetY + static_cast<float>(y) * _tileSize);
+            float px = _offsetX + static_cast<float>(x) * _tileSize;
+            float py = _offsetY + static_cast<float>(y) * _tileSize;
+            tile.setPosition(px, py);
             _window.draw(tile);
+
+            if (_world.isIncanting(x, y)) {
+                glow.setPosition(px, py);
+                _window.draw(glow);
+            }
         }
     }
 }
@@ -107,3 +167,4 @@ void Renderer::renderPlayers()
         _window.draw(circle);
     }
 }
+
