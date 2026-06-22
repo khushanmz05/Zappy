@@ -9,12 +9,14 @@
 #include <SFML/Graphics/Font.hpp>
 #include <SFML/Graphics/Text.hpp>
 #include <deque>
-#include "../controller/playercontroller.hpp"
-#include "../model/world.hpp"
+#include <string>
+#include "../controller/PlayerController.hpp"
+#include "../model/World.hpp"
 
 class Renderer {
 public:
-    Renderer(sf::RenderWindow &window, const World &world, const PlayerController &players);
+    Renderer(sf::RenderWindow &window, const World &world,
+        const PlayerController &players);
 
     void render();
     void addDebugLine(const std::string &line);
@@ -40,4 +42,4 @@ private:
     static const int MAX_DEBUG_LINES = 20;
 };
 
-#endif //RENDER_HPP
+#endif // RENDER_HPP

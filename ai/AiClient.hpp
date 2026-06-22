@@ -14,6 +14,9 @@ public:
     bool left();
     std::string look();
     std::string inventory();
+    bool take(const std::string &resource);
+    bool set(const std::string &resource);
+    bool incantation();
 
     static int foodAmountFromInventory(const std::string &inventoryResponse);
     bool isAlive() const;
@@ -27,6 +30,8 @@ private:
         Ko,
         Dead,
         Data,
+        ElevationUnderway,
+        CurrentLevel,
         Unknown
     };
 
@@ -36,10 +41,12 @@ private:
     int _mapWidth = 0;
     int _mapHeight = 0;
     bool _alive = true;
+    std::string _receiveBuffer;
 
     void connectToServer();
     void sendLine(const std::string &line);
     std::string readLine();
+    bool isCurrentLevelResponse(const std::string &line) const;
     ResponseType parseResponse(const std::string &line) const;
     std::string readCommandResponse(ResponseType &type);
 };

@@ -5,12 +5,13 @@
 #ifndef WORLD_HPP
 #define WORLD_HPP
 
-#include <string>
-#include <vector>
 #include <set>
-#include "tile.hpp"
-#include "egg.hpp"
-#include "team.hpp"
+#include <string>
+#include <utility>
+#include <vector>
+#include "Egg.hpp"
+#include "Team.hpp"
+#include "Tile.hpp"
 
 class World {
 public:
@@ -39,8 +40,8 @@ public:
 
 private:
     std::size_t index(int x, int y) const;
-    std::set<std::pair<int,int>> _incantations;
 
+    std::set<std::pair<int, int>> _incantations;
     int _width = 0;
     int _height = 0;
     bool _initialized = false;

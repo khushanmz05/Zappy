@@ -5,10 +5,10 @@
 #ifndef WORLDCONTROLLER_HPP
 #define WORLDCONTROLLER_HPP
 
+#include <map>
 #include <sstream>
 #include <string>
-#include <map>
-#include "../model/world.hpp"
+#include "../model/World.hpp"
 
 class WorldController {
 public:
@@ -27,4 +27,4 @@ private:
     World &_world;
 };
 
-#endif //WORLDCONTROLLER_HPP
+#endif // WORLDCONTROLLER_HPP

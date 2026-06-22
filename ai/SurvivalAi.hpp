@@ -20,8 +20,14 @@ private:
     AiClient &_client;
     std::mt19937 _generator;
 
-    bool hasVisibleFood(const std::string &lookResponse) const;
+    bool hasVisibleResource(const std::string &lookResponse,
+        const std::string &resource) const;
     std::string commandStatus(bool success) const;
+    void printVisibleResource(int resourceType, bool visible) const;
+    bool inspectSurroundings();
+    bool searchLinemate(int maxAttempts);
+    void searchStep(int attempt);
+    void moveTowardLinemate();
     MoveCommand randomMove();
     void move(bool visibleFood);
 };

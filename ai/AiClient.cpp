@@ -1,6 +1,7 @@
 #include "AiClient.hpp"
 #include <cerrno>
 #include <cstring>
+#include <iostream>
 #include <netdb.h>
 #include <sstream>
 #include <stdexcept>
@@ -48,36 +49,61 @@ void AiClient::sendLine(const std::string &line)
     std::string message = line + "\n";
     std::size_t sent = 0;
 
+    std::cout << "AI -> " << line << std::endl;
     while (sent < message.size()) {
         ssize_t size = send(_socket, message.data() + sent,
             message.size() - sent, MSG_NOSIGNAL);
 
         if (size == -1 && errno == EINTR)
             continue;
-        if (size <= 0)
+        if (size <= 0) {
+            _alive = false;
             throw std::runtime_error("server connection closed");
+        }
         sent += size;
     }
 }
 
 std::string AiClient::readLine()
 {
-    std::string line;
-    char character = '\0';
+    char buffer[1024];
 
     while (true) {
-        ssize_t size = recv(_socket, &character, 1, 0);
+        std::size_t newline = _receiveBuffer.find('\n');
 
+        if (newline != std::string::npos) {
+            std::string line = _receiveBuffer.substr(0, newline);
+
+            _receiveBuffer.erase(0, newline + 1);
+            if (!line.empty() && line.back() == '\r')
+                line.pop_back();
+            std::cout << "Server -> " << line << std::endl;
+            return line;
+        }
+        ssize_t size = recv(_socket, buffer, sizeof(buffer), 0);
         if (size == -1 && errno == EINTR)
             continue;
-        if (size <= 0)
+        if (size <= 0) {
+            _alive = false;
             throw std::runtime_error("server connection closed");
-        if (character == '\n')
-            break;
-        if (character != '\r')
-            line += character;
+        }
+        _receiveBuffer.append(buffer, static_cast<std::size_t>(size));
     }
-    return line;
+}
+
+bool AiClient::isCurrentLevelResponse(const std::string &line) const
+{
+    const std::string prefix = "Current level: ";
+    std::size_t position = prefix.size();
+
+    if (line.rfind(prefix, 0) != 0 || position >= line.size())
+        return false;
+    while (position < line.size()) {
+        if (line[position] < '0' || line[position] > '9')
+            return false;
+        position++;
+    }
+    return true;
 }
 
 AiClient::ResponseType AiClient::parseResponse(const std::string &line) const
@@ -90,6 +116,10 @@ AiClient::ResponseType AiClient::parseResponse(const std::string &line) const
         return ResponseType::Dead;
     if (line.size() >= 2 && line.front() == '[' && line.back() == ']')
         return ResponseType::Data;
+    if (line == "Elevation underway")
+        return ResponseType::ElevationUnderway;
+    if (isCurrentLevelResponse(line))
+        return ResponseType::CurrentLevel;
     return ResponseType::Unknown;
 }
 
@@ -100,8 +130,13 @@ std::string AiClient::readCommandResponse(ResponseType &type)
     type = parseResponse(line);
     if (type == ResponseType::Dead)
         _alive = false;
-    if (type == ResponseType::Unknown)
-        throw std::runtime_error("invalid command response");
+    if (type == ResponseType::CurrentLevel && line == "Current level: 2")
+        std::cout << "Success: reached level 2" << std::endl;
+    if (type == ResponseType::Unknown) {
+        if (line.empty())
+            throw std::runtime_error("unexpected empty server response");
+        throw std::runtime_error("unexpected server response: " + line);
+    }
     return line;
 }
 
@@ -169,6 +204,35 @@ std::string AiClient::inventory()
 
     sendLine("Inventory");
     return readCommandResponse(type);
+}
+
+bool AiClient::take(const std::string &resource)
+{
+    ResponseType type;
+
+    sendLine("Take " + resource);
+    readCommandResponse(type);
+    return type == ResponseType::Ok;
+}
+
+bool AiClient::set(const std::string &resource)
+{
+    ResponseType type;
+
+    sendLine("Set " + resource);
+    readCommandResponse(type);
+    return type == ResponseType::Ok;
+}
+
+bool AiClient::incantation()
+{
+    ResponseType type;
+
+    sendLine("Incantation");
+    readCommandResponse(type);
+    if (type == ResponseType::ElevationUnderway)
+        readCommandResponse(type);
+    return type == ResponseType::CurrentLevel;
 }
 
 int AiClient::foodAmountFromInventory(const std::string &inventoryResponse)

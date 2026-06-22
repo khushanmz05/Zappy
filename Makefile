@@ -18,8 +18,13 @@ SERVER_SRC = \
 	server/src/protocol/CommandParser.cpp \
 	server/src/protocol/CommandQueue.cpp \
 	server/src/protocol/GuiProtocol.cpp \
+	server/src/protocol/GuiBroadcaster.cpp \
+	server/src/game/AiCommandExecutor.cpp \
+	server/src/game/ResourceManager.cpp \
+	server/src/game/FoodManager.cpp \
 	common/src/Socket.cpp \
-	common/src/Buffer.cpp
+	common/src/Buffer.cpp \
+	server/src/World.cpp
 
 GUI_SRC = \
 	gui/src/main.cpp \
@@ -48,7 +53,7 @@ $(SERVER_NAME): $(SERVER_OBJ)
 	$(CXX) $(CXXFLAGS) $(SERVER_OBJ) -o $(SERVER_NAME)
 
 $(GUI_NAME): $(GUI_OBJ)
-	$(CXX) $(CXXFLAGS) $(GUI_OBJ) -o $(GUI_NAME) -lsfml-graphics -lsfml-window -lsfml-system -lsfml-network
+	$(CXX) $(CXXFLAGS) $(GUI_OBJ) -o $(GUI_NAME) -lsfml-graphics -lsfml-window -lsfml-system -lsfml-network -lsfml-audio
 
 $(AI_NAME): $(AI_OBJ)
 	$(CXX) $(CXXFLAGS) $(AI_OBJ) -o $(AI_NAME)
@@ -74,7 +79,19 @@ fclean: clean
 	rm -f $(SERVER_NAME)
 	rm -f $(GUI_NAME)
 	rm -f $(AI_NAME)
+	rm -rf logs/launcher
 
 re: fclean all
 
-.PHONY: all clean fclean re
+.PHONY: all clean fclean re tests_server tests_gui_protocol tests_server_bootstrap tests_server_stability
+tests_server:
+	./tests/run_server_tests.sh
+
+tests_gui_protocol:
+	./tests/test_gui_protocol.sh
+
+tests_server_bootstrap:
+	./tests/test_server_bootstrap.sh
+
+tests_server_stability:
+	./tests/test_server_stability.sh
