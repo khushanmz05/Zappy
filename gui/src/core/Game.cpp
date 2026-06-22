@@ -45,15 +45,14 @@ void Game::run()
         while (_window.pollEvent(event)) {
             if (event.type == sf::Event::Closed)
                 _window.close();
-            while (_window.pollEvent(event)) {
-                if (event.type == sf::Event::Closed)
-                    _window.close();
-                if (event.type == sf::Event::MouseButtonPressed &&
-                    event.mouseButton.button == sf::Mouse::Left) {
-                    _renderer.handleClick(_window, sf::Vector2i(event.mouseButton.x, event.mouseButton.y), _camera.getView());
-                }
+            if (event.type == sf::Event::MouseButtonPressed &&
+                event.mouseButton.button == sf::Mouse::Left) {
+                _renderer.handleClick(_window, sf::Vector2i(event.mouseButton.x, event.mouseButton.y), _camera.getView());
             }
-            _camera.handleEvent(event);     
+            if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Tab) {
+                _renderer.toggleDebugPanel();
+            }
+            _camera.handleEvent(event);
         }
 
         _networkClient.receive([this](const std::string &line) {

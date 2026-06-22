@@ -40,6 +40,10 @@ Renderer::Renderer(sf::RenderWindow &window, const World &world, const PlayerCon
         throw std::runtime_error("Cannot load phiras texture");
     if (!_thystameTexture.loadFromFile("gui/assets/crystal-purple.png"))
         throw std::runtime_error("Cannot load thystame texture");
+    if (!_playerTexture.loadFromFile("gui/assets/kmd.png"))
+        throw std::runtime_error("Cannot load player sprite texture");
+    _playerTexture.setSmooth(true);
+    _playerSpriteFrames = 1;
 
     _grassTexture.setRepeated(true);
     computeLayout();
@@ -71,16 +75,15 @@ void Renderer::computeLayout()
 
 void Renderer::render()
 {
-    _window.clear(sf::Color(18, 18, 22));
-    if (_world.isInitialized())
-    {
-        computeLayout();
-        renderMap();
-        renderResources();
-        renderPlayers();
-    }
-    _window.setView(_window.getDefaultView());
-    renderDebugPanel();
+    computeLayout();
+    _window.clear(sf::Color(20, 25, 40));
+    renderMap();
+    renderResources();
+    renderPlayers();
+    renderEffects();
+    if (_showDebugPanel)
+        renderHUD();
+    renderDebugButton();
     renderPlayerPanel();
     _window.display();
 }
@@ -88,7 +91,7 @@ void Renderer::render()
 void Renderer::renderDebugPanel()
 {
     sf::RectangleShape panel(sf::Vector2f(300.f, 720.f));
-    panel.setFillColor(sf::Color(0, 0, 0, 160));
+    panel.setFillColor(sf::Color(0, 0, 0, 200));
     panel.setPosition(980.f, 0.f);
     _window.draw(panel);
 
@@ -123,6 +126,47 @@ void Renderer::renderDebugPanel()
     }
 }
 
+void Renderer::renderHUD()
+{
+    sf::RectangleShape hud(sf::Vector2f(260.f, 78.f));
+    hud.setFillColor(sf::Color(10, 10, 15, 210));
+    hud.setOutlineThickness(1.f);
+    hud.setOutlineColor(sf::Color(120, 120, 140, 180));
+    hud.setPosition(10.f, 10.f);
+    _window.draw(hud);
+
+    sf::Text hudText;
+    hudText.setFont(_font);
+    hudText.setCharacterSize(14);
+    hudText.setFillColor(sf::Color(220, 220, 255));
+
+    std::string status = _connected ? "Connected" : "Disconnected";
+    std::string body = "Status: " + status + "\n";
+    body += "Map: " + std::to_string(_world.getWidth()) + "x" + std::to_string(_world.getHeight()) + "\n";
+    body += "Players: " + std::to_string(_players.getPlayers().size()) + "\n";
+    body += "Debug: ON [TAB]";
+
+    hudText.setString(body);
+    hudText.setPosition(18.f, 16.f);
+    _window.draw(hudText);
+}
+
+void Renderer::renderDebugButton()
+{
+    sf::RectangleShape button(sf::Vector2f(180.f, 26.f));
+    button.setFillColor(sf::Color(60, 60, 80, 220));
+    button.setPosition(1080.f, 10.f);
+    _window.draw(button);
+
+    sf::Text buttonText;
+    buttonText.setFont(_font);
+    buttonText.setCharacterSize(13);
+    buttonText.setFillColor(sf::Color(230, 230, 250));
+    buttonText.setString(_showDebugPanel ? "Hide Debug [TAB]" : "Show Debug [TAB]");
+    buttonText.setPosition(1090.f, 14.f);
+    _window.draw(buttonText);
+}
+
 void Renderer::renderMap()
 {
     sf::Sprite tile;
@@ -140,12 +184,10 @@ void Renderer::renderMap()
             float px = _offsetX + static_cast<float>(x) * _tileSize;
             float py = _offsetY + static_cast<float>(y) * _tileSize;
 
-            // scale texture to tile size
             tile.setTextureRect(sf::IntRect(0, 0, static_cast<int>(_tileSize), static_cast<int>(_tileSize)));
             tile.setPosition(px, py);
             _window.draw(tile);
 
-            // draw grid line
             sf::RectangleShape border(sf::Vector2f(_tileSize - 1.f, _tileSize - 1.f));
             border.setFillColor(sf::Color(0, 0, 0, 0));
             border.setOutlineThickness(1.f);
@@ -354,7 +396,6 @@ void Renderer::addIncantationStart(int x, int y)
 
 void Renderer::addIncantationResult(int x, int y, bool success)
 {
-    // Remove any active incantation effect at this tile.
     _effects.erase(std::remove_if(_effects.begin(), _effects.end(), [x, y](const Effect &effect)
                                   { return effect.type == EffectType::IncantationActive && effect.x == x && effect.y == y; }),
                    _effects.end());
@@ -375,41 +416,42 @@ void Renderer::renderPlayerCharacter(float px, float py, const Player &player)
     const float charX = px + _tileSize / 2.f - charSize / 2.f;
     const float charY = py + _tileSize / 2.f - charSize / 2.f;
 
-    // Get team color
     sf::Color teamColor = const_cast<PlayerController &>(_players).getTeamColor(player.team);
 
-    // Draw character body
-    sf::RectangleShape character(sf::Vector2f(charSize, charSize));
-    character.setFillColor(teamColor);
-    character.setPosition(charX, charY);
-    _window.draw(character);
+    sf::Sprite sprite(_playerTexture);
+    sprite.setTextureRect(sf::IntRect(0, 0, _playerTexture.getSize().x, _playerTexture.getSize().y));
+    sprite.setOrigin(_playerTexture.getSize().x / 2.f, _playerTexture.getSize().y / 2.f);
+    float scale = std::min(charSize / static_cast<float>(_playerTexture.getSize().x),
+                           charSize / static_cast<float>(_playerTexture.getSize().y));
+    sprite.setScale(player.orientation == 2 ? -scale : scale, scale);
+    sprite.setColor(teamColor);
+    sprite.setPosition(charX + charSize / 2.f, charY + charSize / 2.f);
+    _window.draw(sprite);
 
-    // Draw orientation indicator (directional arrow)
     const float arrowSize = charSize * 0.3f;
     sf::ConvexShape arrow(3);
 
-    // Set arrow points based on orientation (0=East, 1=North, 2=West, 3=South)
     const float centerX = charX + charSize / 2.f;
     const float centerY = charY + charSize / 2.f;
 
     switch (player.orientation)
     {
-    case 0: // East
+    case 0:
         arrow.setPoint(0, sf::Vector2f(centerX + arrowSize, centerY));
         arrow.setPoint(1, sf::Vector2f(centerX - arrowSize / 2.f, centerY - arrowSize / 2.f));
         arrow.setPoint(2, sf::Vector2f(centerX - arrowSize / 2.f, centerY + arrowSize / 2.f));
         break;
-    case 1: // North
+    case 1:
         arrow.setPoint(0, sf::Vector2f(centerX, centerY - arrowSize));
         arrow.setPoint(1, sf::Vector2f(centerX - arrowSize / 2.f, centerY + arrowSize / 2.f));
         arrow.setPoint(2, sf::Vector2f(centerX + arrowSize / 2.f, centerY + arrowSize / 2.f));
         break;
-    case 2: // West
+    case 2:
         arrow.setPoint(0, sf::Vector2f(centerX - arrowSize, centerY));
         arrow.setPoint(1, sf::Vector2f(centerX + arrowSize / 2.f, centerY + arrowSize / 2.f));
         arrow.setPoint(2, sf::Vector2f(centerX + arrowSize / 2.f, centerY - arrowSize / 2.f));
         break;
-    case 3: // South
+    case 3:
         arrow.setPoint(0, sf::Vector2f(centerX, centerY + arrowSize));
         arrow.setPoint(1, sf::Vector2f(centerX + arrowSize / 2.f, centerY - arrowSize / 2.f));
         arrow.setPoint(2, sf::Vector2f(centerX - arrowSize / 2.f, centerY - arrowSize / 2.f));
@@ -419,7 +461,6 @@ void Renderer::renderPlayerCharacter(float px, float py, const Player &player)
     arrow.setFillColor(sf::Color::White);
     _window.draw(arrow);
 
-    // Draw selection highlight if this is the selected player
     if (_selectedPlayerId.has_value() && _selectedPlayerId.value() == player.id)
     {
         sf::RectangleShape highlight(sf::Vector2f(charSize + 4.f, charSize + 4.f));
@@ -430,7 +471,6 @@ void Renderer::renderPlayerCharacter(float px, float py, const Player &player)
         _window.draw(highlight);
     }
 
-    // Draw player info (ID and level) above character
     sf::Text playerInfo;
     playerInfo.setFont(_font);
     playerInfo.setCharacterSize(10);
@@ -442,6 +482,14 @@ void Renderer::renderPlayerCharacter(float px, float py, const Player &player)
 
 void Renderer::handleClick(const sf::RenderWindow &window, const sf::Vector2i &mousePos, const sf::View &view)
 {
+    sf::Vector2f uiPos = window.mapPixelToCoords(mousePos, window.getDefaultView());
+    sf::FloatRect buttonRect(1080.f, 10.f, 180.f, 26.f);
+    if (buttonRect.contains(uiPos))
+    {
+        toggleDebugPanel();
+        return;
+    }
+
     sf::Vector2f world = window.mapPixelToCoords(mousePos, view);
     float radius = std::max(4.f, _tileSize * 0.3f);
 
@@ -467,6 +515,11 @@ void Renderer::clearSelectedPlayer()
     _selectedPlayerId = std::nullopt;
 }
 
+void Renderer::toggleDebugPanel()
+{
+    _showDebugPanel = !_showDebugPanel;
+}
+
 void Renderer::renderPlayerPanel()
 {
     if (!_selectedPlayerId.has_value())
@@ -485,19 +538,16 @@ void Renderer::renderPlayerPanel()
     static const std::string RESOURCE_NAMES[7] = {
         "food", "linemate", "deraumere", "sibur", "mendiane", "phiras", "thystame"};
 
-    // background bar
     sf::RectangleShape bar(sf::Vector2f(1280.f, 140.f));
     bar.setFillColor(sf::Color(15, 15, 20, 220));
     bar.setPosition(0.f, 580.f);
     _window.draw(bar);
 
-    // separator line
     sf::RectangleShape line(sf::Vector2f(1280.f, 2.f));
     line.setFillColor(sf::Color(80, 80, 100));
     line.setPosition(0.f, 580.f);
     _window.draw(line);
 
-    // player info text
     sf::Text info;
     info.setFont(_font);
     info.setCharacterSize(13);
@@ -517,7 +567,6 @@ void Renderer::renderPlayerPanel()
     info.setPosition(20.f, 588.f);
     _window.draw(info);
 
-    // inventory
     sf::Text inv;
     inv.setFont(_font);
     inv.setCharacterSize(13);

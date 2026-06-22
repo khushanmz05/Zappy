@@ -57,6 +57,7 @@ public:
     void addBroadcastEffect(int playerId, const std::string &message);
     void addIncantationStart(int x, int y);
     void addIncantationResult(int x, int y, bool success);
+    void toggleDebugPanel();
 
 private:
     void computeLayout();
@@ -64,6 +65,8 @@ private:
     void renderResources();
     void renderPlayers();
     void renderEffects();
+    void renderHUD();
+    void renderDebugButton();
     void renderDebugPanel();
     void renderPlayerCharacter(float px, float py, const Player &player);
     void renderPlayerPanel();
@@ -75,6 +78,7 @@ private:
     float _offsetX = 0.f;
     float _offsetY = 0.f;
     bool _connected = true;
+    bool _showDebugPanel = false;
 
     sf::Font _font;
     sf::Texture _grassTexture;
@@ -85,6 +89,9 @@ private:
     sf::Texture _mendianeTexture;
     sf::Texture _phirasTexture;
     sf::Texture _thystameTexture;
+    sf::Texture _playerTexture;
+    int _playerSpriteFrames = 1;
+    sf::Clock _playerAnimationClock;
     std::deque<std::string> _debugLines;
     std::vector<Effect> _effects;
     sf::Clock _effectClock;
