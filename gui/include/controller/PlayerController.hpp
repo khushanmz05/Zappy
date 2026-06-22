@@ -11,7 +11,8 @@
 #include <SFML/Graphics/Color.hpp>
 #include "../model/Player.hpp"
 
-class PlayerController {
+class PlayerController
+{
 public:
     PlayerController() = default;
 
@@ -27,6 +28,7 @@ private:
     void handlePin(std::istringstream &iss);
     void handlePgt(std::istringstream &iss);
     void handlePdr(std::istringstream &iss);
+    void handlePdi(std::istringstream &iss);
 
     std::map<int, Player> _players;
     std::map<std::string, sf::Color> _teamColors;
@@ -34,4 +36,4 @@ private:
     static const sf::Color TEAM_PALETTE[];
 };
 
-#endif //PLAYERCONTROLLER_HPP
+#endif // PLAYERCONTROLLER_HPP
