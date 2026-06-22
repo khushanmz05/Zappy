@@ -47,16 +47,19 @@ void Game::run()
                 _window.close();
             _camera.handleEvent(event);
         }
+
         _networkClient.receive([this](const std::string &line) {
             _parser.parseLine(line);
             _renderer.addDebugLine(line);
         });
+
         if (wasConnected && !_networkClient.isConnected()) {
             wasConnected = false;
             _renderer.setConnected(false);
             _renderer.addDebugLine(">> SERVER DISCONNECTED");
-            std::cout << "game loop: server disconnected\n";
         }
+
+        _camera.update();
         _camera.apply(_window);
         _renderer.render();
         sf::sleep(sf::milliseconds(5));
