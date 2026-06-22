@@ -4,6 +4,7 @@
 #include "AiCommandExecutor.hpp"
 #include "Client.hpp"
 #include "Config.hpp"
+#include "FoodManager.hpp"
 #include "ResourceManager.hpp"
 #include "World.hpp"
 
@@ -27,6 +28,7 @@ private:
     std::vector<pollfd> _fds;
     AiCommandExecutor _commandExecutor;
     ResourceManager _resourceManager;
+    FoodManager _foodManager;
 
     void buildPollFds();
     void handlePollEvents();

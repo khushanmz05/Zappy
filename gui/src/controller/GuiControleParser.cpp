@@ -13,6 +13,7 @@ void GuiProtocolParser::parseLine(const std::string &line)
     iss >> cmd;
     if (cmd == "msz" || cmd == "bct" || cmd == "mct" || cmd == "tna")
         _worldController.parseLine(line);
-    else if (cmd == "pnw" || cmd == "ppo" || cmd == "plv" || cmd == "pin")
+    else if (cmd == "pnw" || cmd == "ppo" || cmd == "plv"
+        || cmd == "pin" || cmd == "pgt" || cmd == "pdr")
         _playerController.parseLine(line);
 }

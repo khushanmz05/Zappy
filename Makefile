@@ -21,6 +21,7 @@ SERVER_SRC = \
 	server/src/protocol/GuiBroadcaster.cpp \
 	server/src/game/AiCommandExecutor.cpp \
 	server/src/game/ResourceManager.cpp \
+	server/src/game/FoodManager.cpp \
 	common/src/Socket.cpp \
 	common/src/Buffer.cpp \
 	server/src/World.cpp
@@ -78,6 +79,7 @@ fclean: clean
 	rm -f $(SERVER_NAME)
 	rm -f $(GUI_NAME)
 	rm -f $(AI_NAME)
+	rm -rf logs/launcher
 
 re: fclean all
 

@@ -21,6 +21,43 @@ std::string GuiBroadcaster::makeBct(const World &world, int x, int y)
     return response + "\n";
 }
 
+std::string GuiBroadcaster::makePnw(const PlayerState &player)
+{
+    return "pnw #" + std::to_string(player.id) + " "
+        + std::to_string(player.x) + " " + std::to_string(player.y)
+        + " " + std::to_string(player.orientation) + " "
+        + std::to_string(player.level) + " " + player.team + "\n";
+}
+
+std::string GuiBroadcaster::makePpo(const PlayerState &player)
+{
+    return "ppo #" + std::to_string(player.id) + " "
+        + std::to_string(player.x) + " " + std::to_string(player.y)
+        + " " + std::to_string(player.orientation) + "\n";
+}
+
+std::string GuiBroadcaster::makePin(const PlayerState &player)
+{
+    std::string response = "pin #" + std::to_string(player.id) + " "
+        + std::to_string(player.x) + " " + std::to_string(player.y);
+
+    for (std::size_t i = 0; i < PlayerState::ResourceCount; ++i)
+        response += " " + std::to_string(player.inventory[i]);
+    return response + "\n";
+}
+
+std::string GuiBroadcaster::makePgt(const PlayerState &player, int resource)
+{
+    return "pgt #" + std::to_string(player.id) + " "
+        + std::to_string(resource) + "\n";
+}
+
+std::string GuiBroadcaster::makePdr(const PlayerState &player, int resource)
+{
+    return "pdr #" + std::to_string(player.id) + " "
+        + std::to_string(resource) + "\n";
+}
+
 std::vector<PlayerState> GuiBroadcaster::getPlayers(
     const std::vector<Client> &clients)
 {

@@ -1,4 +1,5 @@
 #include "AiCommandExecutor.hpp"
+#include "GuiBroadcaster.hpp"
 
 #include <array>
 
@@ -102,18 +103,19 @@ std::string AiCommandExecutor::move(Client &client, CommandType type)
         player.orientation = player.orientation % 4 + 1;
     if (type == CommandType::Left)
         player.orientation = (player.orientation + 2) % 4 + 1;
-    if (type != CommandType::Forward)
-        return "ok\n";
-    if (player.orientation == 1)
-        --player.y;
-    if (player.orientation == 2)
-        ++player.x;
-    if (player.orientation == 3)
-        ++player.y;
-    if (player.orientation == 4)
-        --player.x;
-    player.x = wrapCoordinate(player.x, _world.getWidth());
-    player.y = wrapCoordinate(player.y, _world.getHeight());
+    if (type == CommandType::Forward) {
+        if (player.orientation == 1)
+            --player.y;
+        if (player.orientation == 2)
+            ++player.x;
+        if (player.orientation == 3)
+            ++player.y;
+        if (player.orientation == 4)
+            --player.x;
+        player.x = wrapCoordinate(player.x, _world.getWidth());
+        player.y = wrapCoordinate(player.y, _world.getHeight());
+    }
+    GuiBroadcaster::send(_clients, GuiBroadcaster::makePpo(player));
     return "ok\n";
 }
 
@@ -128,6 +130,10 @@ std::string AiCommandExecutor::take(Client &client,
         return "ko\n";
     --tile.resources[index];
     ++player.inventory[static_cast<std::size_t>(index)];
+    GuiBroadcaster::send(_clients, GuiBroadcaster::makePgt(player, index));
+    GuiBroadcaster::send(_clients, GuiBroadcaster::makePin(player));
+    GuiBroadcaster::send(_clients,
+        GuiBroadcaster::makeBct(_world, player.x, player.y));
     return "ok\n";
 }
 
@@ -143,6 +149,10 @@ std::string AiCommandExecutor::set(Client &client,
         return "ko\n";
     --player.inventory[static_cast<std::size_t>(index)];
     ++tile.resources[index];
+    GuiBroadcaster::send(_clients, GuiBroadcaster::makePdr(player, index));
+    GuiBroadcaster::send(_clients, GuiBroadcaster::makePin(player));
+    GuiBroadcaster::send(_clients,
+        GuiBroadcaster::makeBct(_world, player.x, player.y));
     return "ok\n";
 }
 

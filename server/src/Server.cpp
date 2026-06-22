@@ -24,7 +24,8 @@ static std::string cleanLine(const std::string &line)
 Server::Server(const Config &config)
     : _config(config), _serverFd(-1), _nextPlayerId(1),
     _commandExecutor(_config, _world, _clients),
-    _resourceManager(_config, _world, _clients)
+    _resourceManager(_config, _world, _clients),
+    _foodManager(_config, _clients)
 {
     _world.resize(_config.width, _config.height);
     _resourceManager.initialize();
@@ -44,6 +45,7 @@ void Server::run()
     while (true) {
         updateAiCommands();
         _resourceManager.update();
+        _foodManager.update();
         buildPollFds();
         if (poll(_fds.data(), _fds.size(), getPollTimeout()) == -1) {
             if (errno == EINTR)
@@ -53,6 +55,7 @@ void Server::run()
         handlePollEvents();
         updateAiCommands();
         _resourceManager.update();
+        _foodManager.update();
     }
 }
 
@@ -226,6 +229,10 @@ void Server::authenticateGui(Client &client)
         GuiBroadcaster::getPlayers(_clients), "mct"));
     for (const auto &team : _config.teams)
         client.output().append("tna " + team + "\n");
+    for (const auto &player : GuiBroadcaster::getPlayers(_clients)) {
+        client.output().append(GuiBroadcaster::makePnw(player));
+        client.output().append(GuiBroadcaster::makePin(player));
+    }
 }
 
 bool Server::authenticateAi(Client &client, const std::string &line)
@@ -241,7 +248,10 @@ bool Server::authenticateAi(Client &client, const std::string &line)
         client.setAuthenticated(true);
         client.createPlayer(_nextPlayerId, team,
             _config.width, _config.height);
+        _foodManager.start(client);
         ++_nextPlayerId;
+        GuiBroadcaster::send(_clients,
+            GuiBroadcaster::makePnw(client.player()));
         client.output().append(std::to_string(getAvailableSlots(team))
             + "\n" + std::to_string(_config.width) + " "
             + std::to_string(_config.height) + "\n");
@@ -319,9 +329,12 @@ void Server::updateAiCommands()
 
 int Server::getPollTimeout() const
 {
-    int timeout = static_cast<int>(_resourceManager.timeUntilUpdate());
+    long long timeout = _resourceManager.timeUntilUpdate();
+    long long foodTimeout = _foodManager.timeUntilUpdate();
     auto now = std::chrono::steady_clock::now();
 
+    if (foodTimeout >= 0 && (timeout < 0 || foodTimeout < timeout))
+        timeout = foodTimeout;
     for (const auto &client : _clients) {
         if (!client.hasRunningCommand())
             continue;
@@ -329,8 +342,8 @@ int Server::getPollTimeout() const
             std::chrono::milliseconds>(client.commandEnd() - now).count();
         if (remaining < 0)
             remaining = 0;
-        if (remaining < timeout)
-            timeout = static_cast<int>(remaining);
+        if (timeout < 0 || remaining < timeout)
+            timeout = remaining;
     }
-    return timeout;
+    return static_cast<int>(timeout);
 }
