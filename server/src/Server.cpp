@@ -1,9 +1,12 @@
 #include "Server.hpp"
 #include "CommandParser.hpp"
-#include "Socket.hpp"
+#include "GuiBroadcaster.hpp"
 #include "GuiProtocol.hpp"
+#include "Socket.hpp"
 
 #include <algorithm>
+#include <cerrno>
+#include <chrono>
 #include <iostream>
 #include <stdexcept>
 #include <sys/socket.h>
@@ -11,14 +14,21 @@
 
 static std::string cleanLine(const std::string &line)
 {
-    if (!line.empty() && line.back() == '\r')
-        return line.substr(0, line.size() - 1);
-    return line;
+    std::size_t end = line.find_last_not_of(" \t\r");
+
+    if (end == std::string::npos)
+        return "";
+    return line.substr(0, end + 1);
 }
 
 Server::Server(const Config &config)
-    : _config(config), _serverFd(-1)
+    : _config(config), _serverFd(-1), _nextPlayerId(1),
+    _commandExecutor(_config, _world, _clients),
+    _resourceManager(_config, _world, _clients),
+    _foodManager(_config, _clients)
 {
+    _world.resize(_config.width, _config.height);
+    _resourceManager.initialize();
     _serverFd = createServerSocket(_config.port);
 }
 
@@ -33,10 +43,19 @@ Server::~Server()
 void Server::run()
 {
     while (true) {
+        updateAiCommands();
+        _resourceManager.update();
+        _foodManager.update();
         buildPollFds();
-        if (poll(_fds.data(), _fds.size(), -1) == -1)
+        if (poll(_fds.data(), _fds.size(), getPollTimeout()) == -1) {
+            if (errno == EINTR)
+                continue;
             throw std::runtime_error("poll failed");
+        }
         handlePollEvents();
+        updateAiCommands();
+        _resourceManager.update();
+        _foodManager.update();
     }
 }
 
@@ -53,16 +72,29 @@ void Server::buildPollFds()
     }
 }
 
+void Server::handleClientEvent(std::size_t pollIndex)
+{
+    std::size_t clientIndex = pollIndex - 1;
+    short events = _fds[pollIndex].revents;
+
+    if (events & (POLLERR | POLLHUP | POLLNVAL)) {
+        closeClient(clientIndex);
+        return;
+    }
+    if (events & POLLIN)
+        readClient(clientIndex);
+    if (!_clients[clientIndex].isAlive())
+        return;
+    if (events & POLLOUT)
+        writeClient(clientIndex);
+}
+
 void Server::handlePollEvents()
 {
     if (_fds[0].revents & POLLIN)
         acceptClient();
-    for (std::size_t i = 1; i < _fds.size(); ++i) {
-        if (_fds[i].revents & POLLIN)
-            readClient(i - 1);
-        if (_fds[i].revents & POLLOUT)
-            writeClient(i - 1);
-    }
+    for (std::size_t i = 1; i < _fds.size(); ++i)
+        handleClientEvent(i);
     removeDeadClients();
 }
 
@@ -70,15 +102,18 @@ void Server::acceptClient()
 {
     int fd = accept(_serverFd, nullptr, nullptr);
 
-    if (fd == -1)
+    if (fd == -1) {
+        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+            return;
+        std::cerr << "accept failed\n";
         return;
+    }
     if (setNonBlocking(fd) == -1) {
         close(fd);
         return;
     }
     _clients.emplace_back(fd);
     _clients.back().output().append("WELCOME\n");
-    std::cout << "New client connected: " << fd << std::endl;
 }
 
 void Server::readClient(std::size_t index)
@@ -86,12 +121,19 @@ void Server::readClient(std::size_t index)
     char buffer[1024];
     ssize_t size = read(_clients[index].getFd(), buffer, sizeof(buffer));
 
-    if (size <= 0) {
+    if (size > 0) {
+        _clients[index].input().append(
+            buffer, static_cast<std::size_t>(size));
+        processClientLines(_clients[index]);
+        return;
+    }
+    if (size == 0) {
         closeClient(index);
         return;
     }
-    _clients[index].input().append(buffer, static_cast<std::size_t>(size));
-    processClientLines(_clients[index]);
+    if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+        return;
+    closeClient(index);
 }
 
 void Server::writeClient(std::size_t index)
@@ -100,11 +142,31 @@ void Server::writeClient(std::size_t index)
     ssize_t size = write(client.getFd(), client.output().data().c_str(),
         client.output().size());
 
-    if (size <= 0) {
-        closeClient(index);
+    if (size > 0) {
+        client.output().consume(static_cast<std::size_t>(size));
+        if (client.output().empty() && client.shouldCloseAfterWrite())
+            closeClient(index);
         return;
     }
-    client.output().consume(static_cast<std::size_t>(size));
+    if (size == -1
+        && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR))
+        return;
+    closeClient(index);
+}
+
+void Server::closeClient(std::size_t index)
+{
+    _clients[index].closeFd();
+}
+
+void Server::removeDeadClients()
+{
+    _clients.erase(
+        std::remove_if(_clients.begin(), _clients.end(),
+            [](const Client &client) {
+                return !client.isAlive();
+            }),
+        _clients.end());
 }
 
 void Server::processClientLines(Client &client)
@@ -114,11 +176,6 @@ void Server::processClientLines(Client &client)
 
         handleLine(client, line);
     }
-}
-
-void Server::handleGuiCommand(Client &client, const std::string &line)
-{
-    client.output().append(GuiProtocol::handleCommand(_config, line));
 }
 
 void Server::handleLine(Client &client, const std::string &line)
@@ -142,11 +199,14 @@ void Server::handleAiCommand(Client &client, const std::string &line)
 {
     Command command = CommandParser::parseAiCommand(line);
 
-    if (!command.isValid()) {
+    if (!command.isValid() || !client.commands().push(command))
         client.output().append("ko\n");
-        return;
-    }
-    client.commands().push(command);
+}
+
+void Server::handleGuiCommand(Client &client, const std::string &line)
+{
+    client.output().append(GuiProtocol::handleCommand(_config, _world,
+        GuiBroadcaster::getPlayers(_clients), line));
 }
 
 void Server::authenticateClient(Client &client, const std::string &line)
@@ -155,20 +215,24 @@ void Server::authenticateClient(Client &client, const std::string &line)
         authenticateGui(client);
         return;
     }
-    if (authenticateAi(client, line))
-        return;
-    client.output().append("ko\n");
+    if (!authenticateAi(client, line))
+        client.output().append("ko\n");
 }
 
 void Server::authenticateGui(Client &client)
 {
     client.setType(ClientType::Gui);
     client.setAuthenticated(true);
-    client.output().append("msz ");
-    client.output().append(std::to_string(_config.width));
-    client.output().append(" ");
-    client.output().append(std::to_string(_config.height));
-    client.output().append("\n");
+    client.output().append("msz " + std::to_string(_config.width) + " "
+        + std::to_string(_config.height) + "\n");
+    client.output().append(GuiProtocol::handleCommand(_config, _world,
+        GuiBroadcaster::getPlayers(_clients), "mct"));
+    for (const auto &team : _config.teams)
+        client.output().append("tna " + team + "\n");
+    for (const auto &player : GuiBroadcaster::getPlayers(_clients)) {
+        client.output().append(GuiBroadcaster::makePnw(player));
+        client.output().append(GuiBroadcaster::makePin(player));
+    }
 }
 
 bool Server::authenticateAi(Client &client, const std::string &line)
@@ -176,30 +240,110 @@ bool Server::authenticateAi(Client &client, const std::string &line)
     for (const auto &team : _config.teams) {
         if (line != team)
             continue;
+        if (getAvailableSlots(team) <= 0) {
+            client.output().append("ko\n");
+            return true;
+        }
         client.setType(ClientType::Ai);
         client.setAuthenticated(true);
-        client.output().append(std::to_string(_config.clientsNb));
-        client.output().append("\n");
-        client.output().append(std::to_string(_config.width));
-        client.output().append(" ");
-        client.output().append(std::to_string(_config.height));
-        client.output().append("\n");
+        client.createPlayer(_nextPlayerId, team,
+            _config.width, _config.height);
+        _foodManager.start(client);
+        ++_nextPlayerId;
+        GuiBroadcaster::send(_clients,
+            GuiBroadcaster::makePnw(client.player()));
+        client.output().append(std::to_string(getAvailableSlots(team))
+            + "\n" + std::to_string(_config.width) + " "
+            + std::to_string(_config.height) + "\n");
         return true;
     }
     return false;
 }
 
-void Server::closeClient(std::size_t index)
+int Server::getConnectedPlayers(const std::string &team) const
 {
-    _clients[index].closeFd();
+    int connected = 0;
+
+    for (const auto &client : _clients) {
+        if (client.getType() == ClientType::Ai && client.hasPlayer()
+            && client.isAlive() && client.player().team == team)
+            ++connected;
+    }
+    return connected;
 }
 
-void Server::removeDeadClients()
+int Server::getAvailableSlots(const std::string &team) const
 {
-    _clients.erase(
-        std::remove_if(_clients.begin(), _clients.end(),
-            [](const Client &client) {
-                return !client.isAlive();
-            }),
-        _clients.end());
+    int available = _config.clientsNb - getConnectedPlayers(team);
+
+    if (available < 0)
+        return 0;
+    return available;
+}
+
+int Server::getCommandDuration(CommandType type) const
+{
+    if (type == CommandType::Inventory)
+        return 1;
+    if (type == CommandType::ConnectNbr)
+        return 0;
+    if (type == CommandType::Incantation)
+        return 300;
+    if (type == CommandType::Fork)
+        return 42;
+    return 7;
+}
+
+void Server::startNextCommand(Client &client)
+{
+    if (client.hasRunningCommand() || client.commands().empty())
+        return;
+    Command command = client.commands().pop();
+    long long milliseconds = getCommandDuration(command.getType())
+        * 1000LL / _config.freq;
+
+    client.startCommand(command, std::chrono::steady_clock::now()
+        + std::chrono::milliseconds(milliseconds));
+}
+
+void Server::finishCommand(Client &client)
+{
+    if (!client.commandFinished())
+        return;
+    Command command = client.runningCommand();
+
+    client.clearRunningCommand();
+    _commandExecutor.execute(client, command);
+}
+
+void Server::updateAiCommands()
+{
+    for (auto &client : _clients) {
+        if (!client.isAlive() || client.getType() != ClientType::Ai
+            || client.shouldCloseAfterWrite())
+            continue;
+        finishCommand(client);
+        startNextCommand(client);
+    }
+}
+
+int Server::getPollTimeout() const
+{
+    long long timeout = _resourceManager.timeUntilUpdate();
+    long long foodTimeout = _foodManager.timeUntilUpdate();
+    auto now = std::chrono::steady_clock::now();
+
+    if (foodTimeout >= 0 && (timeout < 0 || foodTimeout < timeout))
+        timeout = foodTimeout;
+    for (const auto &client : _clients) {
+        if (!client.hasRunningCommand())
+            continue;
+        long long remaining = std::chrono::duration_cast<
+            std::chrono::milliseconds>(client.commandEnd() - now).count();
+        if (remaining < 0)
+            remaining = 0;
+        if (timeout < 0 || remaining < timeout)
+            timeout = remaining;
+    }
+    return static_cast<int>(timeout);
 }

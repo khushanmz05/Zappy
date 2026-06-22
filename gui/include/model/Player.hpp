@@ -6,20 +6,17 @@
 #define PLAYER_HPP
 
 #include <array>
-#include <cstddef>
 #include <string>
-#include "tile.hpp"
 
 struct Player {
-    int id = -1;
+    int id = 0;
     int x = 0;
     int y = 0;
-    int orientation = 1;
+    int orientation = 0;
     int level = 1;
     std::string team;
-    std::array<int, static_cast<std::size_t>(ResourceType::Count)> inventory{};
-    bool alive = true;
-    bool incanting = false;
+
+    std::array<int, 7> inventory{};
 };
 
 #endif // PLAYER_HPP
