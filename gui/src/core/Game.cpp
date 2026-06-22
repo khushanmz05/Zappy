@@ -7,7 +7,7 @@
 #include <SFML/System/Sleep.hpp>
 #include <SFML/Window/Event.hpp>
 #include <iostream>
-
+ 
 Game::Game(int port, const std::string &host)
     : _window(sf::VideoMode(1280, 720), "zappy_gui")
     , _world()
@@ -45,7 +45,15 @@ void Game::run()
         while (_window.pollEvent(event)) {
             if (event.type == sf::Event::Closed)
                 _window.close();
-            _camera.handleEvent(event);
+            while (_window.pollEvent(event)) {
+                if (event.type == sf::Event::Closed)
+                    _window.close();
+                if (event.type == sf::Event::MouseButtonPressed &&
+                    event.mouseButton.button == sf::Mouse::Left) {
+                    _renderer.handleClick(_window, sf::Vector2i(event.mouseButton.x, event.mouseButton.y), _camera.getView());
+                }
+            }
+            _camera.handleEvent(event);     
         }
 
         _networkClient.receive([this](const std::string &line) {
