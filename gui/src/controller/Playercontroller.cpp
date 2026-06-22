@@ -10,19 +10,18 @@ const sf::Color PlayerController::TEAM_PALETTE[] = {
     sf::Color(210, 120, 255),
     sf::Color(255, 140, 80),
     sf::Color(80, 220, 220),
-    sf::Color(255, 150, 200)
-};
+    sf::Color(255, 150, 200)};
 
 sf::Color PlayerController::getTeamColor(const std::string &team)
 {
     std::map<std::string, sf::Color>::iterator it = _teamColors.find(team);
-    if (it == _teamColors.end()) {
+    if (it == _teamColors.end())
+    {
         const int idx = static_cast<int>(_teamColors.size() % (sizeof(TEAM_PALETTE) / sizeof(TEAM_PALETTE[0])));
         _teamColors[team] = TEAM_PALETTE[idx];
     }
     return _teamColors[team];
 }
-
 
 void PlayerController::parseLine(const std::string &line)
 {
@@ -30,13 +29,14 @@ void PlayerController::parseLine(const std::string &line)
     std::string cmd;
     iss >> cmd;
 
-    const std::map<std::string, void(PlayerController::*)(std::istringstream &)> handlers = {
+    const std::map<std::string, void (PlayerController::*)(std::istringstream &)> handlers = {
         {"pnw", &PlayerController::handlePnw},
         {"ppo", &PlayerController::handlePpo},
         {"plv", &PlayerController::handlePlv},
         {"pin", &PlayerController::handlePin},
         {"pgt", &PlayerController::handlePgt},
         {"pdr", &PlayerController::handlePdr},
+        {"pdi", &PlayerController::handlePdi},
     };
 
     auto it = handlers.find(cmd);
@@ -54,7 +54,8 @@ void PlayerController::handlePnw(std::istringstream &iss)
     int level = 1;
 
     iss >> idStr >> x >> y >> orientation >> level >> team;
-    if (iss.fail() || idStr.empty() || idStr[0] != '#') {
+    if (iss.fail() || idStr.empty() || idStr[0] != '#')
+    {
         return;
     }
 
@@ -78,13 +79,15 @@ void PlayerController::handlePpo(std::istringstream &iss)
     int orientation = 1;
 
     iss >> idStr >> x >> y >> orientation;
-    if (iss.fail() || idStr.empty() || idStr[0] != '#') {
+    if (iss.fail() || idStr.empty() || idStr[0] != '#')
+    {
         return;
     }
 
     const int id = std::stoi(idStr.substr(1));
     std::map<int, Player>::iterator it = _players.find(id);
-    if (it == _players.end()) {
+    if (it == _players.end())
+    {
         return;
     }
     it->second.x = x;
@@ -98,13 +101,15 @@ void PlayerController::handlePlv(std::istringstream &iss)
     int level = 1;
 
     iss >> idStr >> level;
-    if (iss.fail() || idStr.empty() || idStr[0] != '#') {
+    if (iss.fail() || idStr.empty() || idStr[0] != '#')
+    {
         return;
     }
 
     const int id = std::stoi(idStr.substr(1));
     std::map<int, Player>::iterator it = _players.find(id);
-    if (it == _players.end()) {
+    if (it == _players.end())
+    {
         return;
     }
     it->second.level = level;
@@ -124,13 +129,15 @@ void PlayerController::handlePin(std::istringstream &iss)
     int q6 = 0;
 
     iss >> idStr >> x >> y >> q0 >> q1 >> q2 >> q3 >> q4 >> q5 >> q6;
-    if (iss.fail() || idStr.empty() || idStr[0] != '#') {
+    if (iss.fail() || idStr.empty() || idStr[0] != '#')
+    {
         return;
     }
 
     const int id = std::stoi(idStr.substr(1));
     std::map<int, Player>::iterator it = _players.find(id);
-    if (it == _players.end()) {
+    if (it == _players.end())
+    {
         return;
     }
 
@@ -179,4 +186,16 @@ void PlayerController::handlePdr(std::istringstream &iss)
 
     if (resource >= 0 && resource < 7 && it->second.inventory[resource] > 0)
         it->second.inventory[resource]--;
+}
+
+void PlayerController::handlePdi(std::istringstream &iss)
+{
+    std::string idStr;
+
+    iss >> idStr;
+    if (iss.fail() || idStr.empty() || idStr[0] != '#')
+        return;
+
+    const int id = std::stoi(idStr.substr(1));
+    _players.erase(id);
 }

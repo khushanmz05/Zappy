@@ -7,7 +7,7 @@
 #include <SFML/System/Sleep.hpp>
 #include <SFML/Window/Event.hpp>
 #include <iostream>
-
+ 
 Game::Game(int port, const std::string &host)
     : _window(sf::VideoMode(1280, 720), "zappy_gui")
     , _world()
@@ -45,18 +45,28 @@ void Game::run()
         while (_window.pollEvent(event)) {
             if (event.type == sf::Event::Closed)
                 _window.close();
+            if (event.type == sf::Event::MouseButtonPressed &&
+                event.mouseButton.button == sf::Mouse::Left) {
+                _renderer.handleClick(_window, sf::Vector2i(event.mouseButton.x, event.mouseButton.y), _camera.getView());
+            }
+            if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Tab) {
+                _renderer.toggleDebugPanel();
+            }
             _camera.handleEvent(event);
         }
+
         _networkClient.receive([this](const std::string &line) {
             _parser.parseLine(line);
             _renderer.addDebugLine(line);
         });
+
         if (wasConnected && !_networkClient.isConnected()) {
             wasConnected = false;
             _renderer.setConnected(false);
             _renderer.addDebugLine(">> SERVER DISCONNECTED");
-            std::cout << "game loop: server disconnected\n";
         }
+
+        _camera.update();
         _camera.apply(_window);
         _renderer.render();
         sf::sleep(sf::milliseconds(5));
