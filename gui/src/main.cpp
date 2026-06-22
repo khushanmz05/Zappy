@@ -2,7 +2,7 @@
 #include <iostream>
 #include <string>
 #include <getopt.h>
-#include "../include/core/game.hpp"
+#include "../include/core/Game.hpp"
 
 static void usage(const char *bin)
 {
