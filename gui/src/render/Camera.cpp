@@ -60,6 +60,11 @@ void Camera::update()
     _view.move(move);
 }
 
+sf::Vector2f Camera::screenToWorld(const sf::RenderWindow &window, const sf::Vector2i &screenPos) const
+{
+    return window.mapPixelToCoords(screenPos, _view);
+}
+
 void Camera::apply(sf::RenderWindow &window) const
 {
     window.setView(_view);
