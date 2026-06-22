@@ -106,6 +106,13 @@ bool AiClient::isCurrentLevelResponse(const std::string &line) const
     return true;
 }
 
+int AiClient::levelFromResponse(const std::string &line) const
+{
+    const std::string prefix = "Current level: ";
+
+    return std::stoi(line.substr(prefix.size()));
+}
+
 AiClient::ResponseType AiClient::parseResponse(const std::string &line) const
 {
     if (line == "ok")
@@ -130,8 +137,11 @@ std::string AiClient::readCommandResponse(ResponseType &type)
     type = parseResponse(line);
     if (type == ResponseType::Dead)
         _alive = false;
-    if (type == ResponseType::CurrentLevel && line == "Current level: 2")
-        std::cout << "Success: reached level 2" << std::endl;
+    if (type == ResponseType::CurrentLevel) {
+        _level = levelFromResponse(line);
+        if (_level == 2)
+            std::cout << "Success: reached level 2" << std::endl;
+    }
     if (type == ResponseType::Unknown) {
         if (line.empty())
             throw std::runtime_error("unexpected empty server response");
@@ -232,7 +242,7 @@ bool AiClient::incantation()
     readCommandResponse(type);
     if (type == ResponseType::ElevationUnderway)
         readCommandResponse(type);
-    return type == ResponseType::CurrentLevel;
+    return type == ResponseType::CurrentLevel && _level >= 2;
 }
 
 int AiClient::foodAmountFromInventory(const std::string &inventoryResponse)
@@ -259,6 +269,11 @@ int AiClient::foodAmountFromInventory(const std::string &inventoryResponse)
 bool AiClient::isAlive() const
 {
     return _alive;
+}
+
+int AiClient::currentLevel() const
+{
+    return _level;
 }
 
 int AiClient::availableSlots() const

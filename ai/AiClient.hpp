@@ -20,6 +20,7 @@ public:
 
     static int foodAmountFromInventory(const std::string &inventoryResponse);
     bool isAlive() const;
+    int currentLevel() const;
     int availableSlots() const;
     int mapWidth() const;
     int mapHeight() const;
@@ -40,6 +41,7 @@ private:
     int _availableSlots = 0;
     int _mapWidth = 0;
     int _mapHeight = 0;
+    int _level = 1;
     bool _alive = true;
     std::string _receiveBuffer;
 
@@ -47,6 +49,7 @@ private:
     void sendLine(const std::string &line);
     std::string readLine();
     bool isCurrentLevelResponse(const std::string &line) const;
+    int levelFromResponse(const std::string &line) const;
     ResponseType parseResponse(const std::string &line) const;
     std::string readCommandResponse(ResponseType &type);
 };
