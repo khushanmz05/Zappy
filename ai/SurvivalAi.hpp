@@ -25,12 +25,6 @@ private:
     std::string commandStatus(bool success) const;
     void printVisibleResource(int resourceType, bool visible) const;
     bool inspectSurroundings();
-<<<<<<< HEAD
-=======
-    bool searchLinemate(int maxAttempts);
-    void searchStep(int attempt);
-    void moveTowardLinemate();
->>>>>>> b2db94b (ADD: search and move toward linemate)
     MoveCommand randomMove();
     void move(bool visibleFood);
 };
