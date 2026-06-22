@@ -74,8 +74,6 @@ bool SurvivalAi::inspectSurroundings()
     return visibleFood;
 }
 
-<<<<<<< HEAD
-=======
 bool SurvivalAi::searchLinemate(int maxAttempts)
 {
     for (int attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -121,7 +119,6 @@ void SurvivalAi::moveTowardLinemate()
     std::cout << "Linemate Forward: " << commandStatus(success) << std::endl;
 }
 
->>>>>>> b2db94b (ADD: search and move toward linemate)
 SurvivalAi::MoveCommand SurvivalAi::randomMove()
 {
     std::uniform_int_distribution<int> distribution(0, 2);
@@ -159,8 +156,6 @@ void SurvivalAi::run()
 
             if (!_client.isAlive())
                 return;
-<<<<<<< HEAD
-=======
             if (!searchLinemate(5)) {
                 std::cout << "Objective failed: linemate not found" << std::endl;
                 return;
@@ -168,7 +163,6 @@ void SurvivalAi::run()
             moveTowardLinemate();
             if (!_client.isAlive())
                 return;
->>>>>>> b2db94b (ADD: search and move toward linemate)
             move(visibleFood);
         } catch (const std::exception &error) {
             if (!_client.isAlive()) {
