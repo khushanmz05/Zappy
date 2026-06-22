@@ -5,7 +5,7 @@
 Client::Client(int clientFd)
     : _fd(clientFd), _authenticated(false), _type(ClientType::Unknown),
     _hasPlayer(false), _hasRunningCommand(false),
-    _closeAfterWrite(false)
+    _closeAfterWrite(false), _frozen(false)
 {
 }
 
@@ -153,4 +153,14 @@ void Client::markForClose()
 bool Client::shouldCloseAfterWrite() const
 {
     return _closeAfterWrite;
+}
+
+bool Client::isFrozen() const
+{
+    return _frozen;
+}
+
+void Client::setFrozen(bool frozen)
+{
+    _frozen = frozen;
 }

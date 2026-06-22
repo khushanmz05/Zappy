@@ -69,3 +69,26 @@ std::vector<PlayerState> GuiBroadcaster::getPlayers(
     }
     return players;
 }
+
+std::string GuiBroadcaster::makePic(int x, int y, int level,
+    const std::vector<int> &playerIds)
+{
+    std::string response = "pic " + std::to_string(x) + " "
+        + std::to_string(y) + " " + std::to_string(level);
+
+    for (int id : playerIds)
+        response += " #" + std::to_string(id);
+    return response + "\n";
+}
+
+std::string GuiBroadcaster::makePie(int x, int y, bool success)
+{
+    return "pie " + std::to_string(x) + " " + std::to_string(y)
+        + " " + std::to_string(success ? 1 : 0) + "\n";
+}
+
+std::string GuiBroadcaster::makePlv(const PlayerState &player)
+{
+    return "plv #" + std::to_string(player.id) + " "
+        + std::to_string(player.level) + "\n";
+}

@@ -43,6 +43,8 @@ public:
     std::chrono::steady_clock::time_point foodTickEnd() const;
     void markForClose();
     bool shouldCloseAfterWrite() const;
+    bool isFrozen() const;
+    void setFrozen(bool frozen);
 
 private:
     int _fd;
@@ -58,4 +60,5 @@ private:
     std::chrono::steady_clock::time_point _commandEnd;
     std::chrono::steady_clock::time_point _nextFoodTick;
     bool _closeAfterWrite;
+    bool _frozen;
 };
