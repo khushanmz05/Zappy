@@ -53,7 +53,7 @@ $(SERVER_NAME): $(SERVER_OBJ)
 	$(CXX) $(CXXFLAGS) $(SERVER_OBJ) -o $(SERVER_NAME)
 
 $(GUI_NAME): $(GUI_OBJ)
-	$(CXX) $(CXXFLAGS) $(GUI_OBJ) -o $(GUI_NAME) -lsfml-graphics -lsfml-window -lsfml-system -lsfml-network
+	$(CXX) $(CXXFLAGS) $(GUI_OBJ) -o $(GUI_NAME) -lsfml-graphics -lsfml-window -lsfml-system -lsfml-network -lsfml-audio
 
 $(AI_NAME): $(AI_OBJ)
 	$(CXX) $(CXXFLAGS) $(AI_OBJ) -o $(AI_NAME)

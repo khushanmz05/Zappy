@@ -6,6 +6,7 @@
 #define GAME_HPP
 
 #include <string>
+#include <SFML/Audio/Music.hpp>
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Window/VideoMode.hpp>
 #include "../controller/GuiProtocolParser.hpp"
@@ -30,6 +31,9 @@ private:
     NetworkClient _networkClient;
     Camera _camera;
     Renderer _renderer;
+    sf::Music _music;
+
+    void loadMusic();
 };
 
 #endif //GAME_HPP

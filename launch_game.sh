@@ -150,7 +150,7 @@ start_gui()
     local port="$1"
 
     echo "Starting GUI..."
-    "$GUI" -p "$port" -h "$HOST" \
+    PULSE_LATENCY_MSEC=800 "$GUI" -p "$port" -h "$HOST" \
         >"$LOG_DIR/gui.log" 2>&1 &
     PIDS+=("$!")
 }

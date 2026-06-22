@@ -19,9 +19,21 @@ Game::Game(int port, const std::string &host)
     , _renderer(_window, _world, _playerController)
 {
     _window.setFramerateLimit(60);
+    loadMusic();
     _networkClient.drainInitialData([this](const std::string &line) {
         _parser.parseLine(line);
     });
+}
+
+void Game::loadMusic()
+{
+    if (!_music.openFromFile("gui/assets/music/background.wav")) {
+        std::cerr << "GUI: failed to load background music\n";
+        return;
+    }
+    _music.setLoop(true);
+    _music.setVolume(18.0f);
+    _music.play();
 }
 
 void Game::run()
@@ -31,24 +43,20 @@ void Game::run()
     while (_window.isOpen()) {
         sf::Event event;
         while (_window.pollEvent(event)) {
-            if (event.type == sf::Event::Closed) {
+            if (event.type == sf::Event::Closed)
                 _window.close();
-            }
             _camera.handleEvent(event);
         }
-
         _networkClient.receive([this](const std::string &line) {
             _parser.parseLine(line);
             _renderer.addDebugLine(line);
         });
-
         if (wasConnected && !_networkClient.isConnected()) {
             wasConnected = false;
             _renderer.setConnected(false);
             _renderer.addDebugLine(">> SERVER DISCONNECTED");
             std::cout << "game loop: server disconnected\n";
         }
-    
         _camera.apply(_window);
         _renderer.render();
         sf::sleep(sf::milliseconds(5));
