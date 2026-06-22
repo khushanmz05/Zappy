@@ -1,19 +1,13 @@
 #!/bin/bash
 
+BIN="/tmp/test_gui_protocol"
+trap 'rm -f "$BIN"' EXIT
+
 g++ -std=c++17 -Wall -Wextra -Werror \
     -Iserver/include -Icommon/include \
     tests/test_gui_protocol.cpp \
     server/src/protocol/GuiProtocol.cpp \
-    -o /tmp/test_gui_protocol
+    server/src/World.cpp \
+    -o "$BIN" || exit 84
 
-if [ $? -ne 0 ]; then
-    echo "FAIL: GUI protocol compilation failed"
-    exit 84
-fi
-
-/tmp/test_gui_protocol
-STATUS=$?
-
-rm -f /tmp/test_gui_protocol
-
-exit $STATUS
+"$BIN"

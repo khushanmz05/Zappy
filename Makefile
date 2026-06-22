@@ -81,4 +81,15 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all clean fclean re
+.PHONY: all clean fclean re tests_server tests_gui_protocol tests_server_bootstrap tests_server_stability
+tests_server:
+	./tests/run_server_tests.sh
+
+tests_gui_protocol:
+	./tests/test_gui_protocol.sh
+
+tests_server_bootstrap:
+	./tests/test_server_bootstrap.sh
+
+tests_server_stability:
+	./tests/test_server_stability.sh
