@@ -18,6 +18,9 @@ SERVER_SRC = \
 	server/src/protocol/CommandParser.cpp \
 	server/src/protocol/CommandQueue.cpp \
 	server/src/protocol/GuiProtocol.cpp \
+	server/src/protocol/GuiBroadcaster.cpp \
+	server/src/game/AiCommandExecutor.cpp \
+	server/src/game/ResourceManager.cpp \
 	common/src/Socket.cpp \
 	common/src/Buffer.cpp \
 	server/src/World.cpp
