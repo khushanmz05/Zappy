@@ -43,6 +43,7 @@ private:
     int _mapHeight = 0;
     int _level = 1;
     bool _alive = true;
+    bool _elevationUnderway = false;
     std::string _receiveBuffer;
 
     void connectToServer();
@@ -52,4 +53,5 @@ private:
     int levelFromResponse(const std::string &line) const;
     ResponseType parseResponse(const std::string &line) const;
     std::string readCommandResponse(ResponseType &type);
+    ResponseType readRegularResponse();
 };

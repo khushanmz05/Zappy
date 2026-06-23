@@ -137,10 +137,12 @@ std::string AiClient::readCommandResponse(ResponseType &type)
     type = parseResponse(line);
     if (type == ResponseType::Dead)
         _alive = false;
+    if (type == ResponseType::ElevationUnderway)
+        _elevationUnderway = true;
     if (type == ResponseType::CurrentLevel) {
         _level = levelFromResponse(line);
-        if (_level == 2)
-            std::cout << "Success: reached level 2" << std::endl;
+        _elevationUnderway = false;
+        std::cout << "Success: reached level " << _level << std::endl;
     }
     if (type == ResponseType::Unknown) {
         if (line.empty())
@@ -148,6 +150,17 @@ std::string AiClient::readCommandResponse(ResponseType &type)
         throw std::runtime_error("unexpected server response: " + line);
     }
     return line;
+}
+
+AiClient::ResponseType AiClient::readRegularResponse()
+{
+    ResponseType type;
+
+    do {
+        readCommandResponse(type);
+    } while (type == ResponseType::ElevationUnderway
+        || type == ResponseType::CurrentLevel);
+    return type;
 }
 
 void AiClient::connectAndHandshake()
@@ -175,74 +188,81 @@ void AiClient::connectAndHandshake()
 
 bool AiClient::forward()
 {
-    ResponseType type;
-
     sendLine("Forward");
-    readCommandResponse(type);
-    return type == ResponseType::Ok;
+    return readRegularResponse() == ResponseType::Ok;
 }
 
 bool AiClient::right()
 {
-    ResponseType type;
-
     sendLine("Right");
-    readCommandResponse(type);
-    return type == ResponseType::Ok;
+    return readRegularResponse() == ResponseType::Ok;
 }
 
 bool AiClient::left()
 {
-    ResponseType type;
-
     sendLine("Left");
-    readCommandResponse(type);
-    return type == ResponseType::Ok;
+    return readRegularResponse() == ResponseType::Ok;
 }
 
 std::string AiClient::look()
 {
     ResponseType type;
+    std::string response;
 
     sendLine("Look");
-    return readCommandResponse(type);
+    do {
+        response = readCommandResponse(type);
+    } while (type == ResponseType::ElevationUnderway
+        || type == ResponseType::CurrentLevel);
+    if (type != ResponseType::Data)
+        throw std::runtime_error("Look command failed");
+    return response;
 }
 
 std::string AiClient::inventory()
 {
     ResponseType type;
+    std::string response;
 
     sendLine("Inventory");
-    return readCommandResponse(type);
+    do {
+        response = readCommandResponse(type);
+    } while (type == ResponseType::ElevationUnderway
+        || type == ResponseType::CurrentLevel);
+    if (type != ResponseType::Data)
+        throw std::runtime_error("Inventory command failed");
+    return response;
 }
 
 bool AiClient::take(const std::string &resource)
 {
-    ResponseType type;
-
     sendLine("Take " + resource);
-    readCommandResponse(type);
-    return type == ResponseType::Ok;
+    return readRegularResponse() == ResponseType::Ok;
 }
 
 bool AiClient::set(const std::string &resource)
 {
-    ResponseType type;
-
     sendLine("Set " + resource);
-    readCommandResponse(type);
-    return type == ResponseType::Ok;
+    return readRegularResponse() == ResponseType::Ok;
 }
 
 bool AiClient::incantation()
 {
-    ResponseType type;
+    ResponseType type = ResponseType::Unknown;
+    int previousLevel = _level;
 
-    sendLine("Incantation");
-    readCommandResponse(type);
-    if (type == ResponseType::ElevationUnderway)
+    if (!_elevationUnderway)
+        sendLine("Incantation");
+    while (_alive) {
         readCommandResponse(type);
-    return type == ResponseType::CurrentLevel && _level >= 2;
+        if (type == ResponseType::CurrentLevel)
+            return _level == previousLevel + 1;
+        if (type == ResponseType::Ko || type == ResponseType::Dead) {
+            _elevationUnderway = false;
+            return false;
+        }
+    }
+    return false;
 }
 
 int AiClient::foodAmountFromInventory(const std::string &inventoryResponse)

@@ -1,7 +1,12 @@
-#pragma once
+#ifndef SERVER_HPP
+#define SERVER_HPP
 
+#include "AiCommandExecutor.hpp"
 #include "Client.hpp"
 #include "Config.hpp"
+#include "FoodManager.hpp"
+#include "ResourceManager.hpp"
+#include "World.hpp"
 
 #include <poll.h>
 #include <string>
@@ -16,24 +21,39 @@ public:
 
 private:
     Config _config;
+    World _world;
     int _serverFd;
+    int _nextPlayerId;
     std::vector<Client> _clients;
     std::vector<pollfd> _fds;
+    AiCommandExecutor _commandExecutor;
+    ResourceManager _resourceManager;
+    FoodManager _foodManager;
 
     void buildPollFds();
     void handlePollEvents();
-
+    void handleClientEvent(std::size_t pollIndex);
     void acceptClient();
     void readClient(std::size_t index);
     void writeClient(std::size_t index);
+    void closeClient(std::size_t index);
+    void removeDeadClients();
 
     void processClientLines(Client &client);
     void handleLine(Client &client, const std::string &line);
+    void handleAiCommand(Client &client, const std::string &line);
+    void handleGuiCommand(Client &client, const std::string &line);
     void authenticateClient(Client &client, const std::string &line);
-
     void authenticateGui(Client &client);
     bool authenticateAi(Client &client, const std::string &line);
+    int getConnectedPlayers(const std::string &team) const;
+    int getAvailableSlots(const std::string &team) const;
 
-    void closeClient(std::size_t index);
-    void removeDeadClients();
+    void updateAiCommands();
+    void startNextCommand(Client &client);
+    void finishCommand(Client &client);
+    int getCommandDuration(CommandType type) const;
+    int getPollTimeout() const;
 };
+
+#endif

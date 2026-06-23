@@ -17,20 +17,40 @@ bool DemoAi::fail(const std::string &message) const
     return false;
 }
 
-bool DemoAi::hasVisibleResource(const std::string &lookResponse,
+std::string DemoAi::currentTile(const std::string &lookResponse) const
+{
+    std::size_t begin = lookResponse.find('[');
+    std::size_t end = lookResponse.find(',', begin);
+
+    if (begin == std::string::npos)
+        return "";
+    begin++;
+    if (end == std::string::npos)
+        end = lookResponse.find(']', begin);
+    if (end == std::string::npos)
+        return "";
+    return lookResponse.substr(begin, end - begin);
+}
+
+bool DemoAi::tileHasResource(const std::string &tile,
     const std::string &resource) const
 {
-    if (lookResponse.find(resource) != std::string::npos)
-        return true;
+    std::istringstream stream(tile);
+    std::string item;
+
+    while (stream >> item) {
+        if (item == resource)
+            return true;
+    }
     return false;
 }
 
-int DemoAi::resourceAmountFromInventory(const std::string &inventoryResponse,
+int DemoAi::resourceAmountFromInventory(const std::string &response,
     const std::string &resource) const
 {
-    std::string cleaned = inventoryResponse;
+    std::string cleaned = response;
     std::istringstream stream;
-    std::string currentResource;
+    std::string item;
     int amount = 0;
 
     for (char &character : cleaned) {
@@ -38,56 +58,55 @@ int DemoAi::resourceAmountFromInventory(const std::string &inventoryResponse,
             character = ' ';
     }
     stream.str(cleaned);
-    while (stream >> currentResource) {
-        if (!(stream >> amount))
-            return 0;
-        if (currentResource == resource) {
-            if (amount < 0)
-                return 0;
-            return amount;
-        }
+    while (stream >> item >> amount) {
+        if (item == resource)
+            return amount < 0 ? 0 : amount;
     }
     return 0;
+}
+
+bool DemoAi::searchMove(int attempt)
+{
+    int width = _client.mapWidth();
+
+    if (width < 2)
+        width = 2;
+    if (attempt % width == 0)
+        return _client.right() && _client.forward() && _client.left();
+    return _client.forward();
 }
 
 bool DemoAi::searchResource(const std::string &resource, int maxAttempts)
 {
     for (int attempt = 1; attempt <= maxAttempts; attempt++) {
-        std::string look;
-        bool visibleResource = false;
+        std::string look = _client.look();
+        std::string tile = currentTile(look);
 
         std::cout << "Objective: Searching " << resource << " (attempt "
             << attempt << "/" << maxAttempts << ")" << std::endl;
-        look = _client.look();
+        std::cout << "Look: " << look << std::endl;
         if (!_client.isAlive())
             return false;
-        std::cout << "Look: " << look << std::endl;
-        visibleResource = hasVisibleResource(look, resource);
-        if (visibleResource)
+        if (tileHasResource(tile, resource))
             return true;
-        if (attempt % 2 == 1) {
-            if (!_client.right())
-                std::cout << "Search turn rejected" << std::endl;
-        } else {
-            if (!_client.forward())
-                std::cout << "Search move rejected" << std::endl;
-        }
-        if (!_client.isAlive())
+        if (!searchMove(attempt))
             return false;
     }
     return false;
 }
 
-bool DemoAi::ensureFood(int food)
+bool DemoAi::ensureFood()
 {
-    const int enoughFood = 5;
+    std::string inventory = _client.inventory();
+    int food = resourceAmountFromInventory(inventory, "food");
+    int attempts = _client.mapWidth() * _client.mapHeight() * 2;
 
-    if (food >= enoughFood)
+    std::cout << "Inventory: " << inventory << std::endl;
+    std::cout << "Food: " << food << std::endl;
+    if (food >= 5)
         return true;
-    std::cout << "Objective: Food is low, searching food" << std::endl;
-    if (!searchResource("food", 10))
+    if (!searchResource("food", attempts))
         return fail("food not found");
-    std::cout << "Objective: Taking food" << std::endl;
     if (!_client.take("food"))
         return fail("Take food failed");
     return true;
@@ -98,17 +117,13 @@ bool DemoAi::prepareLinemate()
     std::string inventory;
     int linemate = 0;
 
-    std::cout << "Objective: Taking linemate" << std::endl;
     if (!_client.take("linemate"))
         return fail("Take linemate failed");
     inventory = _client.inventory();
-    if (!_client.isAlive())
-        return false;
     std::cout << "Inventory: " << inventory << std::endl;
     linemate = resourceAmountFromInventory(inventory, "linemate");
     if (linemate <= 0)
         return fail("linemate missing from inventory");
-    std::cout << "Objective: Setting linemate" << std::endl;
     if (!_client.set("linemate"))
         return fail("Set linemate failed");
     return true;
@@ -117,25 +132,12 @@ bool DemoAi::prepareLinemate()
 bool DemoAi::run()
 {
     try {
-        std::string inventory;
-        std::string look;
-        int food = 0;
+        int attempts = _client.mapWidth() * _client.mapHeight() * 2;
 
         std::cout << "Objective: Starting level 2 demo" << std::endl;
-        inventory = _client.inventory();
-        if (!_client.isAlive())
+        if (!ensureFood())
             return false;
-        food = resourceAmountFromInventory(inventory, "food");
-        std::cout << "Inventory: " << inventory << std::endl;
-        std::cout << "Food: " << food << std::endl;
-        if (!ensureFood(food))
-            return false;
-        look = _client.look();
-        if (!_client.isAlive())
-            return false;
-        std::cout << "Look: " << look << std::endl;
-        if (!hasVisibleResource(look, "linemate")
-            && !searchResource("linemate", 10))
+        if (!searchResource("linemate", attempts))
             return fail("linemate not found");
         if (!prepareLinemate())
             return false;

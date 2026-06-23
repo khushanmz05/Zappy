@@ -14,11 +14,13 @@ private:
     AiClient &_client;
 
     bool fail(const std::string &message) const;
-    bool hasVisibleResource(const std::string &lookResponse,
+    std::string currentTile(const std::string &lookResponse) const;
+    bool tileHasResource(const std::string &tile,
         const std::string &resource) const;
     int resourceAmountFromInventory(const std::string &inventoryResponse,
         const std::string &resource) const;
     bool searchResource(const std::string &resource, int maxAttempts);
-    bool ensureFood(int food);
+    bool searchMove(int attempt);
+    bool ensureFood();
     bool prepareLinemate();
 };
