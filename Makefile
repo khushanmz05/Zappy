@@ -12,6 +12,7 @@ AI_CPPFLAGS = -Iai
 AI_SRC		= ai/AiProtocol.cpp \
 		  ai/main.cpp \
 		  ai/AiClient.cpp \
+		  ai/TeamMessage.cpp \
 		  ai/DemoAi.cpp \
 		  ai/SurvivalAi.cpp
 
