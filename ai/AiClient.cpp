@@ -106,6 +106,29 @@ bool AiClient::isCurrentLevelResponse(const std::string &line) const
     return true;
 }
 
+bool AiClient::parseBroadcastMessage(const std::string &line,
+    BroadcastMessage &message) const
+{
+    const std::string prefix = "message ";
+    std::size_t comma = line.find(',');
+    std::string direction;
+
+    if (line.rfind(prefix, 0) != 0 || comma == std::string::npos)
+        return false;
+    direction = line.substr(prefix.size(), comma - prefix.size());
+    if (direction.empty())
+        return false;
+    for (char character : direction) {
+        if (character < '0' || character > '9')
+            return false;
+    }
+    message.direction = std::stoi(direction);
+    message.message = line.substr(comma + 1);
+    if (!message.message.empty() && message.message.front() == ' ')
+        message.message.erase(0, 1);
+    return true;
+}
+
 int AiClient::levelFromResponse(const std::string &line) const
 {
     const std::string prefix = "Current level: ";
@@ -115,6 +138,8 @@ int AiClient::levelFromResponse(const std::string &line) const
 
 AiClient::ResponseType AiClient::parseResponse(const std::string &line) const
 {
+    BroadcastMessage ignored;
+
     if (line == "ok")
         return ResponseType::Ok;
     if (line == "ko")
@@ -127,6 +152,8 @@ AiClient::ResponseType AiClient::parseResponse(const std::string &line) const
         return ResponseType::ElevationUnderway;
     if (isCurrentLevelResponse(line))
         return ResponseType::CurrentLevel;
+    if (parseBroadcastMessage(line, ignored))
+        return ResponseType::Broadcast;
     return ResponseType::Unknown;
 }
 
@@ -144,6 +171,11 @@ std::string AiClient::readCommandResponse(ResponseType &type)
         _elevationUnderway = false;
         std::cout << "Success: reached level " << _level << std::endl;
     }
+    if (type == ResponseType::Broadcast) {
+        BroadcastMessage message;
+        if (parseBroadcastMessage(line, message))
+            _broadcastMessages.push_back(message);
+    }
     if (type == ResponseType::Unknown) {
         if (line.empty())
             throw std::runtime_error("unexpected empty server response");
@@ -159,7 +191,8 @@ AiClient::ResponseType AiClient::readRegularResponse()
     do {
         readCommandResponse(type);
     } while (type == ResponseType::ElevationUnderway
-        || type == ResponseType::CurrentLevel);
+        || type == ResponseType::CurrentLevel
+        || type == ResponseType::Broadcast);
     return type;
 }
 
@@ -213,7 +246,8 @@ std::string AiClient::look()
     do {
         response = readCommandResponse(type);
     } while (type == ResponseType::ElevationUnderway
-        || type == ResponseType::CurrentLevel);
+        || type == ResponseType::CurrentLevel
+        || type == ResponseType::Broadcast);
     if (type != ResponseType::Data)
         throw std::runtime_error("Look command failed");
     return response;
@@ -228,7 +262,8 @@ std::string AiClient::inventory()
     do {
         response = readCommandResponse(type);
     } while (type == ResponseType::ElevationUnderway
-        || type == ResponseType::CurrentLevel);
+        || type == ResponseType::CurrentLevel
+        || type == ResponseType::Broadcast);
     if (type != ResponseType::Data)
         throw std::runtime_error("Inventory command failed");
     return response;
@@ -255,6 +290,8 @@ bool AiClient::incantation()
         sendLine("Incantation");
     while (_alive) {
         readCommandResponse(type);
+        if (type == ResponseType::Broadcast)
+            continue;
         if (type == ResponseType::CurrentLevel)
             return _level == previousLevel + 1;
         if (type == ResponseType::Ko || type == ResponseType::Dead) {
@@ -263,6 +300,12 @@ bool AiClient::incantation()
         }
     }
     return false;
+}
+
+bool AiClient::broadcast(const std::string &message)
+{
+    sendLine("Broadcast " + message);
+    return readRegularResponse() == ResponseType::Ok;
 }
 
 int AiClient::foodAmountFromInventory(const std::string &inventoryResponse)
@@ -289,6 +332,22 @@ int AiClient::foodAmountFromInventory(const std::string &inventoryResponse)
 bool AiClient::isAlive() const
 {
     return _alive;
+}
+
+bool AiClient::hasBroadcastMessage() const
+{
+    return !_broadcastMessages.empty();
+}
+
+AiClient::BroadcastMessage AiClient::popBroadcastMessage()
+{
+    BroadcastMessage message;
+
+    if (_broadcastMessages.empty())
+        return message;
+    message = _broadcastMessages.front();
+    _broadcastMessages.pop_front();
+    return message;
 }
 
 int AiClient::currentLevel() const

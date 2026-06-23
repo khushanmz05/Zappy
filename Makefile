@@ -14,6 +14,7 @@ AI_SRC		= ai/AiProtocol.cpp \
 		  ai/AiClient.cpp \
 		  ai/DemoAi.cpp \
 		  ai/SurvivalAi.cpp
+
 SERVER_SRC = \
 	server/src/main.cpp \
 	server/src/Server.cpp \
@@ -41,13 +42,6 @@ GUI_SRC = \
 	gui/src/model/World.cpp \
 	gui/src/render/Camera.cpp \
 	gui/src/render/render.cpp
-
-AI_SRC = \
-	ai/AiProtocol.cpp \
-	ai/main.cpp \
-	ai/AiClient.cpp \
-	ai/SurvivalAi.cpp \
-	ai/DemoAi.cpp
 
 SERVER_OBJ = $(SERVER_SRC:.cpp=.o)
 GUI_OBJ = $(GUI_SRC:.cpp=.o)

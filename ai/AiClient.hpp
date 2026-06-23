@@ -1,10 +1,16 @@
 #pragma once
 
 #include "AiProtocol.hpp"
+#include <deque>
 #include <string>
 
 class AiClient {
 public:
+    struct BroadcastMessage {
+        int direction = 0;
+        std::string message;
+    };
+
     explicit AiClient(const Args &args);
     ~AiClient();
 
@@ -17,9 +23,12 @@ public:
     bool take(const std::string &resource);
     bool set(const std::string &resource);
     bool incantation();
+    bool broadcast(const std::string &message);
 
     static int foodAmountFromInventory(const std::string &inventoryResponse);
     bool isAlive() const;
+    bool hasBroadcastMessage() const;
+    BroadcastMessage popBroadcastMessage();
     int currentLevel() const;
     int availableSlots() const;
     int mapWidth() const;
@@ -33,6 +42,7 @@ private:
         Data,
         ElevationUnderway,
         CurrentLevel,
+        Broadcast,
         Unknown
     };
 
@@ -45,11 +55,14 @@ private:
     bool _alive = true;
     bool _elevationUnderway = false;
     std::string _receiveBuffer;
+    std::deque<BroadcastMessage> _broadcastMessages;
 
     void connectToServer();
     void sendLine(const std::string &line);
     std::string readLine();
     bool isCurrentLevelResponse(const std::string &line) const;
+    bool parseBroadcastMessage(const std::string &line,
+        BroadcastMessage &message) const;
     int levelFromResponse(const std::string &line) const;
     ResponseType parseResponse(const std::string &line) const;
     std::string readCommandResponse(ResponseType &type);
