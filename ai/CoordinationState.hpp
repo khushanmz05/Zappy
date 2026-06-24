@@ -13,15 +13,23 @@ public:
     void setObjective(const std::string &objective);
     const std::string &objective() const;
     bool broadcastStatus();
+    bool requestIncantation(int requestId);
     bool processPendingBroadcasts();
     bool moveTowardBroadcast(int direction);
+    int activeRequestId() const;
+    int arrivedParticipantCount() const;
 
 private:
     AiClient &_client;
     std::string _team;
     std::string _sender;
     std::string _objective;
+    std::string _coordinatorSender;
+    int _activeRequestId = 0;
+    bool _isCoordinator = false;
     std::set<int> _seenRequests;
+    std::set<std::string> _arrivedParticipants;
 
+    bool confirmArrival();
     bool handleTeamMessage(const AiClient::BroadcastMessage &broadcast);
 };
