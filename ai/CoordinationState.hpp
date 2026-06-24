@@ -14,6 +14,7 @@ public:
     const std::string &objective() const;
     bool broadcastStatus();
     bool processPendingBroadcasts();
+    bool moveTowardBroadcast(int direction);
 
 private:
     AiClient &_client;

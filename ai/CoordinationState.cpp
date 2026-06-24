@@ -41,6 +41,34 @@ bool CoordinationState::processPendingBroadcasts()
     return handled;
 }
 
+bool CoordinationState::moveTowardBroadcast(int direction)
+{
+    std::cout << "Coordination: moving toward broadcast direction "
+        << direction << std::endl;
+    if (direction == 0)
+        return true;
+    if (direction == 1 || direction == 2 || direction == 8)
+        return _client.forward();
+    if (direction == 3 || direction == 4) {
+        if (!_client.left())
+            return false;
+        return _client.forward();
+    }
+    if (direction == 6 || direction == 7) {
+        if (!_client.right())
+            return false;
+        return _client.forward();
+    }
+    if (direction == 5) {
+        if (!_client.right())
+            return false;
+        if (!_client.right())
+            return false;
+        return _client.forward();
+    }
+    return false;
+}
+
 bool CoordinationState::handleTeamMessage(
     const AiClient::BroadcastMessage &broadcast)
 {
@@ -59,6 +87,7 @@ bool CoordinationState::handleTeamMessage(
         std::cout << "Coordination: request " << message.requestId
             << " from " << message.sender << " direction "
             << broadcast.direction << std::endl;
+        moveTowardBroadcast(broadcast.direction);
         return true;
     }
     if (message.type == "status") {
