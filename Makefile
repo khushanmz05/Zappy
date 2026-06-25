@@ -14,6 +14,7 @@ AI_SRC		= ai/AiProtocol.cpp \
 		  ai/AiClient.cpp \
 		  ai/TeamMessage.cpp \
 		  ai/CoordinationState.cpp \
+		  ai/TeamExpansionStrategy.cpp \
 		  ai/DemoAi.cpp \
 		  ai/SurvivalAi.cpp
 
