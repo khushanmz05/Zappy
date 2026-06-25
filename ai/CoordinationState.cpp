@@ -1,5 +1,6 @@
 #include "CoordinationState.hpp"
 #include <iostream>
+#include <sstream>
 
 CoordinationState::CoordinationState(AiClient &client,
     const std::string &team, const std::string &sender)
@@ -88,6 +89,28 @@ bool CoordinationState::moveTowardBroadcast(int direction)
     return false;
 }
 
+bool CoordinationState::maintainFood(int minimumFood)
+{
+    std::string previousObjective = _objective;
+    std::string inventory = _client.inventory();
+    int food = AiClient::foodAmountFromInventory(inventory);
+
+    std::cout << "Coordination: food " << food << std::endl;
+    if (food >= minimumFood)
+        return true;
+    _objective = "searching_food";
+    std::cout << "Coordination: food is low, searching food" << std::endl;
+    std::string look = _client.look();
+    bool success = false;
+
+    if (currentTileHasFood(look))
+        success = _client.take("food");
+    else
+        success = _client.forward();
+    _objective = previousObjective;
+    return success;
+}
+
 int CoordinationState::activeRequestId() const
 {
     return _activeRequestId;
@@ -109,6 +132,32 @@ bool CoordinationState::confirmArrival()
     std::cout << "Coordination: arrived for request "
         << _activeRequestId << std::endl;
     return _client.broadcast(message);
+}
+
+bool CoordinationState::currentTileHasFood(
+    const std::string &lookResponse) const
+{
+    std::size_t begin = lookResponse.find('[');
+    std::size_t end;
+    std::string tile;
+    std::istringstream stream;
+    std::string resource;
+
+    if (begin == std::string::npos)
+        return false;
+    begin++;
+    end = lookResponse.find(',', begin);
+    if (end == std::string::npos)
+        end = lookResponse.find(']', begin);
+    if (end == std::string::npos)
+        return false;
+    tile = lookResponse.substr(begin, end - begin);
+    stream.str(tile);
+    while (stream >> resource) {
+        if (resource == "food")
+            return true;
+    }
+    return false;
 }
 
 bool CoordinationState::handleTeamMessage(
@@ -133,6 +182,8 @@ bool CoordinationState::handleTeamMessage(
         std::cout << "Coordination: request " << message.requestId
             << " from " << message.sender << " direction "
             << broadcast.direction << std::endl;
+        if (!maintainFood(5))
+            return false;
         if (!moveTowardBroadcast(broadcast.direction))
             return false;
         if (broadcast.direction == 0)

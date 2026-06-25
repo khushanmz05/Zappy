@@ -16,6 +16,7 @@ public:
     bool requestIncantation(int requestId);
     bool processPendingBroadcasts();
     bool moveTowardBroadcast(int direction);
+    bool maintainFood(int minimumFood);
     int activeRequestId() const;
     int arrivedParticipantCount() const;
 
@@ -31,5 +32,6 @@ private:
     std::set<std::string> _arrivedParticipants;
 
     bool confirmArrival();
+    bool currentTileHasFood(const std::string &lookResponse) const;
     bool handleTeamMessage(const AiClient::BroadcastMessage &broadcast);
 };
