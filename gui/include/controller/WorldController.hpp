@@ -8,7 +8,7 @@
 #include <map>
 #include <sstream>
 #include <string>
-#include "../model/World.hpp"
+#include "World.hpp"
 
 class WorldController {
 public:

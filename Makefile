@@ -6,7 +6,7 @@ GUI_NAME = zappy_gui
 AI_NAME = zappy_ai
 
 SERVER_CPPFLAGS = -Iserver/include -Icommon/include
-GUI_CPPFLAGS = -Igui/include
+GUI_CPPFLAGS = -Igui/include -Icommon/include
 AI_CPPFLAGS = -Iai
 
 AI_SRC		= ai/AiProtocol.cpp \

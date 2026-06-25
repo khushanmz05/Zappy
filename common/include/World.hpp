@@ -29,9 +29,16 @@ public:
     Tile &getTile(int x, int y);
     const Tile &getTile(int x, int y) const;
 
-    const std::vector<Tile> &getTiles() const { return _tiles; }
-    std::vector<Tile> &getTiles() { return _tiles; }
+    const std::vector<std::vector<Tile>> &getTiles() const
+    {
+        return _tiles;
+    }
 
+    std::vector<std::vector<Tile>> &getTiles()
+    {
+        return _tiles;
+    }
+    
     void addTeam(const std::string &name);
     const std::vector<Team> &getTeams() const { return _teams; }
 
