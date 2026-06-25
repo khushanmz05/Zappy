@@ -38,6 +38,7 @@ bool CoordinationState::requestIncantation(int requestId)
     _activeRequestId = requestId;
     _coordinatorSender = _sender;
     _isCoordinator = true;
+    _incantationStarted = false;
     _objective = "gathering_for_incantation";
     _arrivedParticipants.clear();
     _arrivedParticipants.insert(_sender);
@@ -45,7 +46,9 @@ bool CoordinationState::requestIncantation(int requestId)
         _client.currentLevel(), requestId);
     std::cout << "Coordination: requesting incantation "
         << requestId << std::endl;
-    return _client.broadcast(message);
+    if (!_client.broadcast(message))
+        return false;
+    return startIncantationIfReady();
 }
 
 bool CoordinationState::processPendingBroadcasts()
@@ -160,6 +163,46 @@ bool CoordinationState::currentTileHasFood(
     return false;
 }
 
+int CoordinationState::requiredParticipantCount() const
+{
+    const int requiredPlayers[] = {0, 1, 2, 2, 4, 4, 6, 6};
+    int level = _client.currentLevel();
+
+    if (level < 1 || level > 7)
+        return 0;
+    return requiredPlayers[level];
+}
+
+bool CoordinationState::startIncantationIfReady()
+{
+    int required = requiredParticipantCount();
+
+    if (!_isCoordinator || _incantationStarted || required == 0)
+        return false;
+    if (arrivedParticipantCount() < required) {
+        std::cout << "Coordination: waiting for participants ("
+            << arrivedParticipantCount() << "/" << required << ")"
+            << std::endl;
+        return true;
+    }
+    _incantationStarted = true;
+    _objective = "starting_incantation";
+    std::cout << "Coordination: enough participants, starting incantation"
+        << std::endl;
+    if (!_client.incantation()) {
+        _objective = "incantation_failed";
+        _activeRequestId = 0;
+        _isCoordinator = false;
+        return false;
+    }
+    _objective = "incantation_complete";
+    _activeRequestId = 0;
+    _isCoordinator = false;
+    std::cout << "Coordination: incantation succeeded, level "
+        << _client.currentLevel() << std::endl;
+    return true;
+}
+
 bool CoordinationState::handleTeamMessage(
     const AiClient::BroadcastMessage &broadcast)
 {
@@ -178,6 +221,7 @@ bool CoordinationState::handleTeamMessage(
         _activeRequestId = message.requestId;
         _coordinatorSender = message.sender;
         _isCoordinator = false;
+        _incantationStarted = false;
         _objective = "joining_incantation";
         std::cout << "Coordination: request " << message.requestId
             << " from " << message.sender << " direction "
@@ -208,7 +252,7 @@ bool CoordinationState::handleTeamMessage(
         std::cout << "Coordination: teammate " << message.sender
             << " arrived for request " << message.requestId << " ("
             << arrivedParticipantCount() << " participant(s))" << std::endl;
-        return true;
+        return startIncantationIfReady();
     }
     return false;
 }

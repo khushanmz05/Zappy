@@ -28,10 +28,13 @@ private:
     std::string _coordinatorSender;
     int _activeRequestId = 0;
     bool _isCoordinator = false;
+    bool _incantationStarted = false;
     std::set<int> _seenRequests;
     std::set<std::string> _arrivedParticipants;
 
     bool confirmArrival();
     bool currentTileHasFood(const std::string &lookResponse) const;
+    int requiredParticipantCount() const;
+    bool startIncantationIfReady();
     bool handleTeamMessage(const AiClient::BroadcastMessage &broadcast);
 };
