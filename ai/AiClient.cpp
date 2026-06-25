@@ -106,6 +106,17 @@ bool AiClient::isCurrentLevelResponse(const std::string &line) const
     return true;
 }
 
+bool AiClient::isNumberResponse(const std::string &line) const
+{
+    if (line.empty())
+        return false;
+    for (char character : line) {
+        if (character < '0' || character > '9')
+            return false;
+    }
+    return true;
+}
+
 bool AiClient::parseBroadcastMessage(const std::string &line,
     BroadcastMessage &message) const
 {
@@ -154,6 +165,8 @@ AiClient::ResponseType AiClient::parseResponse(const std::string &line) const
         return ResponseType::CurrentLevel;
     if (parseBroadcastMessage(line, ignored))
         return ResponseType::Broadcast;
+    if (isNumberResponse(line))
+        return ResponseType::Number;
     return ResponseType::Unknown;
 }
 
@@ -305,6 +318,35 @@ bool AiClient::incantation()
 bool AiClient::broadcast(const std::string &message)
 {
     sendLine("Broadcast " + message);
+    return readRegularResponse() == ResponseType::Ok;
+}
+
+int AiClient::connectNbr()
+{
+    ResponseType type;
+
+    sendLine("Connect_nbr");
+    while (_alive) {
+        std::string response = readCommandResponse(type);
+
+        if (type == ResponseType::ElevationUnderway
+            || type == ResponseType::CurrentLevel
+            || type == ResponseType::Broadcast)
+            continue;
+        if (type == ResponseType::Number) {
+            _availableSlots = std::stoi(response);
+            return _availableSlots;
+        }
+        if (type == ResponseType::Dead)
+            return 0;
+        throw std::runtime_error("Connect_nbr command failed");
+    }
+    return 0;
+}
+
+bool AiClient::fork()
+{
+    sendLine("Fork");
     return readRegularResponse() == ResponseType::Ok;
 }
 

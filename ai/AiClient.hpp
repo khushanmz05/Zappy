@@ -24,6 +24,8 @@ public:
     bool set(const std::string &resource);
     bool incantation();
     bool broadcast(const std::string &message);
+    int connectNbr();
+    bool fork();
 
     static int foodAmountFromInventory(const std::string &inventoryResponse);
     bool isAlive() const;
@@ -43,6 +45,7 @@ private:
         ElevationUnderway,
         CurrentLevel,
         Broadcast,
+        Number,
         Unknown
     };
 
@@ -61,6 +64,7 @@ private:
     void sendLine(const std::string &line);
     std::string readLine();
     bool isCurrentLevelResponse(const std::string &line) const;
+    bool isNumberResponse(const std::string &line) const;
     bool parseBroadcastMessage(const std::string &line,
         BroadcastMessage &message) const;
     int levelFromResponse(const std::string &line) const;
