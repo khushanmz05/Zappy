@@ -1,4 +1,4 @@
-#include "../../include/model/World.hpp"
+#include "../../../common/include/World.hpp"
 
 #include <stdexcept>
 
@@ -10,7 +10,7 @@ void World::resize(int width, int height)
     _tiles.resize(static_cast<std::size_t>(width * height));
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
-            Tile &tile = _tiles[static_cast<std::size_t>(y * width + x)];
+            Tile &tile = _tiles[y][static_cast<std::size_t>(x)];
 
             tile.x = x;
             tile.y = y;
@@ -22,12 +22,12 @@ void World::resize(int width, int height)
 
 Tile &World::getTile(int x, int y)
 {
-    return _tiles.at(index(x, y));
+    return _tiles[y][x];
 }
 
 const Tile &World::getTile(int x, int y) const
 {
-    return _tiles.at(index(x, y));
+    return _tiles[y][x];
 }
 
 void World::addTeam(const std::string &name)
