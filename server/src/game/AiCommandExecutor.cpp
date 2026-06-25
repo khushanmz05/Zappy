@@ -43,6 +43,61 @@ static int wrapCoordinate(int value, int limit)
     return value;
 }
 
+static int shortestDelta(int origin, int target, int size)
+{
+    int delta = target - origin;
+
+    if (delta > size / 2)
+        delta -= size;
+    if (delta < -(size / 2))
+        delta += size;
+    return delta;
+}
+
+static int directionFromRelative(int forward, int right)
+{
+    if (forward == 0 && right == 0)
+        return 0;
+    if (forward > 0)
+        return right < 0 ? 2 : (right > 0 ? 8 : 1);
+    if (forward < 0)
+        return right < 0 ? 4 : (right > 0 ? 6 : 5);
+    return right < 0 ? 3 : 7;
+}
+
+static int forwardDelta(int orientation, int dx, int dy)
+{
+    if (orientation == 1)
+        return -dy;
+    if (orientation == 2)
+        return dx;
+    if (orientation == 3)
+        return dy;
+    return -dx;
+}
+
+static int rightDelta(int orientation, int dx, int dy)
+{
+    if (orientation == 1)
+        return dx;
+    if (orientation == 2)
+        return dy;
+    if (orientation == 3)
+        return -dx;
+    return -dy;
+}
+
+static int broadcastDirection(const PlayerState &sender,
+    const PlayerState &receiver, int width, int height)
+{
+    int dx = shortestDelta(receiver.x, sender.x, width);
+    int dy = shortestDelta(receiver.y, sender.y, height);
+    int forward = forwardDelta(receiver.orientation, dx, dy);
+    int right = rightDelta(receiver.orientation, dx, dy);
+
+    return directionFromRelative(forward, right);
+}
+
 static std::string tileContent(const Tile &tile)
 {
     std::string content = "player";
@@ -78,6 +133,8 @@ void AiCommandExecutor::execute(Client &client, const Command &command)
         response = set(client, command.getArgument());
     else if (command.getType() == CommandType::ConnectNbr)
         response = connectNbr(client);
+    else if (command.getType() == CommandType::Broadcast)
+        response = broadcast(client, command.getArgument());
     client.output().append(response);
 }
 
@@ -183,6 +240,24 @@ std::string AiCommandExecutor::connectNbr(const Client &client) const
     if (available < 0)
         available = 0;
     return std::to_string(available) + "\n";
+}
+
+std::string AiCommandExecutor::broadcast(Client &sender,
+    const std::string &message)
+{
+    for (auto &receiver : _clients) {
+        if (!receiver.isAlive() || !receiver.isAuthenticated()
+            || receiver.getType() != ClientType::Ai || !receiver.hasPlayer()
+            || receiver.player().id == sender.player().id)
+            continue;
+        int direction = broadcastDirection(sender.player(), receiver.player(),
+            _world.getWidth(), _world.getHeight());
+        receiver.output().append("message " + std::to_string(direction)
+            + ", " + message + "\n");
+    }
+    GuiBroadcaster::send(_clients,
+        GuiBroadcaster::makePbc(sender.player(), message));
+    return "ok\n";
 }
 
 std::vector<Client *> AiCommandExecutor::getIncantationPlayers(
