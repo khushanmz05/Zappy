@@ -1,5 +1,5 @@
 //
-// Created by alexl on 11/06/2026.
+// Created by alexl on 25/06/2026.
 //
 
 #ifndef WORLD_HPP
@@ -45,9 +45,9 @@ private:
     int _width = 0;
     int _height = 0;
     bool _initialized = false;
-    std::vector<Tile> _tiles;
+    std::vector<std::vector<Tile>> _tiles;
     std::vector<Egg> _eggs;
     std::vector<Team> _teams;
 };
 
-#endif // WORLD_HPP
+#endif //WORLD_HPP
