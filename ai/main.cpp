@@ -4,13 +4,16 @@
 
 #include <exception>
 #include <iostream>
+#include <unistd.h>
 
 int main(int ac, char **av)
 {
     try {
         Args args = parseArgs(ac, av);
         AiClient client(args);
-        DemoAi ai(client);
+        int processId = static_cast<int>(getpid());
+        std::string sender = "ai-" + std::to_string(processId);
+        DemoAi ai(client, args.name, sender, processId);
 
         client.connectAndHandshake();
         std::cout << "Connected to " << args.name << ": "

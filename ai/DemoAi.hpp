@@ -1,19 +1,24 @@
 #pragma once
 
 #include "AiClient.hpp"
+#include "CoordinationState.hpp"
 
 #include <string>
 
 class DemoAi {
 public:
-    explicit DemoAi(AiClient &client);
+    DemoAi(AiClient &client, const std::string &team,
+        const std::string &sender, int requestId);
 
     bool run();
 
 private:
     AiClient &_client;
+    CoordinationState _coordination;
+    int _requestId;
 
     bool fail(const std::string &message) const;
+    bool processCoordination();
     std::string currentTile(const std::string &lookResponse) const;
     bool tileHasResource(const std::string &tile,
         const std::string &resource) const;
@@ -23,4 +28,5 @@ private:
     bool searchMove(int attempt);
     bool ensureFood();
     bool prepareLinemate();
+    bool coordinateIncantation();
 };

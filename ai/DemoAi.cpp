@@ -3,9 +3,11 @@
 #include <iostream>
 #include <sstream>
 
-DemoAi::DemoAi(AiClient &client)
-    : _client(client)
+DemoAi::DemoAi(AiClient &client, const std::string &team,
+    const std::string &sender, int requestId)
+    : _client(client), _coordination(client, team, sender)
 {
+    _requestId = requestId;
 }
 
 bool DemoAi::fail(const std::string &message) const
@@ -15,6 +17,12 @@ bool DemoAi::fail(const std::string &message) const
     else
         std::cout << "Objective failed: " << message << std::endl;
     return false;
+}
+
+bool DemoAi::processCoordination()
+{
+    _coordination.processPendingBroadcasts();
+    return _client.isAlive();
 }
 
 std::string DemoAi::currentTile(const std::string &lookResponse) const
@@ -87,6 +95,13 @@ bool DemoAi::searchResource(const std::string &resource, int maxAttempts)
         std::cout << "Look: " << look << std::endl;
         if (!_client.isAlive())
             return false;
+        if (_coordination.processPendingBroadcasts()) {
+            if (!_client.isAlive())
+                return false;
+            continue;
+        }
+        if (!_client.isAlive())
+            return false;
         if (tileHasResource(tile, resource))
             return true;
         if (!searchMove(attempt))
@@ -103,6 +118,8 @@ bool DemoAi::ensureFood()
 
     std::cout << "Inventory: " << inventory << std::endl;
     std::cout << "Food: " << food << std::endl;
+    if (!processCoordination())
+        return false;
     if (food >= 5)
         return true;
     if (!searchResource("food", attempts))
@@ -121,12 +138,39 @@ bool DemoAi::prepareLinemate()
         return fail("Take linemate failed");
     inventory = _client.inventory();
     std::cout << "Inventory: " << inventory << std::endl;
+    if (!processCoordination())
+        return false;
     linemate = resourceAmountFromInventory(inventory, "linemate");
     if (linemate <= 0)
         return fail("linemate missing from inventory");
     if (!_client.set("linemate"))
         return fail("Set linemate failed");
     return true;
+}
+
+bool DemoAi::coordinateIncantation()
+{
+    const int maxWaitAttempts = 20;
+    int startingLevel = _client.currentLevel();
+
+    _coordination.setObjective("requesting_incantation");
+    if (!_coordination.broadcastStatus())
+        return fail("could not broadcast status");
+    if (!_coordination.requestIncantation(_requestId))
+        return fail("could not request incantation");
+    for (int attempt = 1; attempt <= maxWaitAttempts; attempt++) {
+        if (_client.currentLevel() > startingLevel)
+            return true;
+        if (_coordination.activeRequestId() == 0)
+            return false;
+        std::cout << "Coordination: waiting for team (attempt "
+            << attempt << "/" << maxWaitAttempts << ")" << std::endl;
+        if (!_coordination.maintainFood(5))
+            return fail("food management failed during coordination");
+        if (!processCoordination())
+            return false;
+    }
+    return fail("not enough participants for incantation");
 }
 
 bool DemoAi::run()
@@ -142,7 +186,7 @@ bool DemoAi::run()
         if (!prepareLinemate())
             return false;
         std::cout << "Objective: Starting incantation" << std::endl;
-        if (!_client.incantation())
+        if (!coordinateIncantation())
             return fail("incantation rejected by server");
         std::cout << "Success: level " << _client.currentLevel()
             << " demo completed" << std::endl;

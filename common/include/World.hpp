@@ -1,5 +1,5 @@
 //
-// Created by alexl on 11/06/2026.
+// Created by alexl on 25/06/2026.
 //
 
 #ifndef WORLD_HPP
@@ -29,9 +29,16 @@ public:
     Tile &getTile(int x, int y);
     const Tile &getTile(int x, int y) const;
 
-    const std::vector<Tile> &getTiles() const { return _tiles; }
-    std::vector<Tile> &getTiles() { return _tiles; }
+    const std::vector<std::vector<Tile>> &getTiles() const
+    {
+        return _tiles;
+    }
 
+    std::vector<std::vector<Tile>> &getTiles()
+    {
+        return _tiles;
+    }
+    
     void addTeam(const std::string &name);
     const std::vector<Team> &getTeams() const { return _teams; }
 
@@ -45,9 +52,9 @@ private:
     int _width = 0;
     int _height = 0;
     bool _initialized = false;
-    std::vector<Tile> _tiles;
+    std::vector<std::vector<Tile>> _tiles;
     std::vector<Egg> _eggs;
     std::vector<Team> _teams;
 };
 
-#endif // WORLD_HPP
+#endif //WORLD_HPP

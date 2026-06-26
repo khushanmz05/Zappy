@@ -12,7 +12,7 @@
 #include "../controller/GuiProtocolParser.hpp"
 #include "../controller/PlayerController.hpp"
 #include "../controller/WorldController.hpp"
-#include "../model/World.hpp"
+#include "World.hpp"
 #include "../network/NetworkClient.hpp"
 #include "../render/Camera.hpp"
 #include "../render/Render.hpp"

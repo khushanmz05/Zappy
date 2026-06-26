@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 #include "../controller/PlayerController.hpp"
-#include "../model/World.hpp"
+#include "World.hpp"
 
 class Renderer
 {
