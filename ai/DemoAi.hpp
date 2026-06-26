@@ -11,7 +11,7 @@ class DemoAi {
 public:
     DemoAi(AiClient &client, const Args &args,
         const std::string &executablePath, const std::string &sender,
-        int requestId);
+        int requestId, bool canSpawnTeammates);
 
     bool run();
 
@@ -23,6 +23,7 @@ private:
     TeamExpansionStrategy _expansion;
     int _requestId;
     int _spawnedPlayers = 0;
+    bool _canSpawnTeammates = false;
 
     bool fail(const std::string &message) const;
     bool processCoordination();

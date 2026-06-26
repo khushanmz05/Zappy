@@ -8,13 +8,14 @@
 
 DemoAi::DemoAi(AiClient &client, const Args &args,
     const std::string &executablePath, const std::string &sender,
-    int requestId)
+    int requestId, bool canSpawnTeammates)
     : _client(client), _coordination(client, args.name, sender),
     _expansion(client)
 {
     _args = args;
     _executablePath = executablePath;
     _requestId = requestId;
+    _canSpawnTeammates = canSpawnTeammates;
 }
 
 bool DemoAi::fail(const std::string &message) const
@@ -150,6 +151,10 @@ bool DemoAi::ensureTeamCapacity()
         << ", required " << _expansion.requiredPlayers()
         << ", slots " << _expansion.availableSlots()
         << ", pending eggs " << _expansion.pendingEggs() << std::endl;
+    if (!_canSpawnTeammates) {
+        std::cout << "Expansion: teammate process does not create new AI" << std::endl;
+        return true;
+    }
     if (!spawnAvailableTeammates())
         return false;
     if (!_expansion.needsAdditionalSlots())
@@ -169,6 +174,7 @@ bool DemoAi::spawnTeammate()
         return false;
     }
     if (pid == 0) {
+        setenv("ZAPPY_AI_TEAMMATE", "1", 1);
         execl(_executablePath.c_str(), _executablePath.c_str(),
             "-p", port.c_str(), "-n", _args.name.c_str(),
             "-h", _args.host.c_str(), nullptr);

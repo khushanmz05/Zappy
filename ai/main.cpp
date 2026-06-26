@@ -2,6 +2,7 @@
 #include "AiProtocol.hpp"
 #include "DemoAi.hpp"
 
+#include <cstdlib>
 #include <exception>
 #include <iostream>
 #include <unistd.h>
@@ -13,7 +14,8 @@ int main(int ac, char **av)
         AiClient client(args);
         int processId = static_cast<int>(getpid());
         std::string sender = "ai-" + std::to_string(processId);
-        DemoAi ai(client, args, av[0], sender, processId);
+        bool canSpawnTeammates = std::getenv("ZAPPY_AI_TEAMMATE") == nullptr;
+        DemoAi ai(client, args, av[0], sender, processId, canSpawnTeammates);
 
         client.connectAndHandshake();
         std::cout << "Connected to " << args.name << ": "
