@@ -13,7 +13,7 @@ int main(int ac, char **av)
         AiClient client(args);
         int processId = static_cast<int>(getpid());
         std::string sender = "ai-" + std::to_string(processId);
-        DemoAi ai(client, args.name, sender, processId);
+        DemoAi ai(client, args, av[0], sender, processId);
 
         client.connectAndHandshake();
         std::cout << "Connected to " << args.name << ": "

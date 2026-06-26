@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AiClient.hpp"
+#include "AiProtocol.hpp"
 #include "CoordinationState.hpp"
 #include "TeamExpansionStrategy.hpp"
 
@@ -8,16 +9,20 @@
 
 class DemoAi {
 public:
-    DemoAi(AiClient &client, const std::string &team,
-        const std::string &sender, int requestId);
+    DemoAi(AiClient &client, const Args &args,
+        const std::string &executablePath, const std::string &sender,
+        int requestId);
 
     bool run();
 
 private:
     AiClient &_client;
+    Args _args;
+    std::string _executablePath;
     CoordinationState _coordination;
     TeamExpansionStrategy _expansion;
     int _requestId;
+    int _spawnedPlayers = 0;
 
     bool fail(const std::string &message) const;
     bool processCoordination();
@@ -30,6 +35,8 @@ private:
     bool searchMove(int attempt);
     bool ensureFood();
     bool ensureTeamCapacity();
+    bool spawnTeammate();
+    bool spawnAvailableTeammates();
     bool waitForTeamExpansion(int activePlayers, int maxAttempts);
     bool prepareLinemate();
     bool coordinateIncantation();

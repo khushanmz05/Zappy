@@ -1,12 +1,19 @@
 #include "DemoAi.hpp"
 
+#include <cstdlib>
 #include <iostream>
 #include <sstream>
+#include <sys/types.h>
+#include <unistd.h>
 
-DemoAi::DemoAi(AiClient &client, const std::string &team,
-    const std::string &sender, int requestId)
-    : _client(client), _coordination(client, team, sender), _expansion(client)
+DemoAi::DemoAi(AiClient &client, const Args &args,
+    const std::string &executablePath, const std::string &sender,
+    int requestId)
+    : _client(client), _coordination(client, args.name, sender),
+    _expansion(client)
 {
+    _args = args;
+    _executablePath = executablePath;
     _requestId = requestId;
 }
 
@@ -143,11 +150,50 @@ bool DemoAi::ensureTeamCapacity()
         << ", required " << _expansion.requiredPlayers()
         << ", slots " << _expansion.availableSlots()
         << ", pending eggs " << _expansion.pendingEggs() << std::endl;
+    if (!spawnAvailableTeammates())
+        return false;
     if (!_expansion.needsAdditionalSlots())
         return true;
     if (!_expansion.createEggIfNeeded())
         return false;
     return waitForTeamExpansion(activePlayers, 20);
+}
+
+bool DemoAi::spawnTeammate()
+{
+    std::string port = std::to_string(_args.port);
+    pid_t pid = fork();
+
+    if (pid < 0) {
+        std::cout << "Expansion: failed to start teammate" << std::endl;
+        return false;
+    }
+    if (pid == 0) {
+        execl(_executablePath.c_str(), _executablePath.c_str(),
+            "-p", port.c_str(), "-n", _args.name.c_str(),
+            "-h", _args.host.c_str(), nullptr);
+        std::cerr << "Expansion: failed to launch teammate" << std::endl;
+        std::_Exit(84);
+    }
+    _spawnedPlayers++;
+    std::cout << "Expansion: started teammate process " << pid << std::endl;
+    return true;
+}
+
+bool DemoAi::spawnAvailableTeammates()
+{
+    int missingPlayers = _expansion.missingPlayers() - _spawnedPlayers;
+    int availableSlots = _expansion.availableSlots();
+
+    if (missingPlayers <= 0)
+        return true;
+    while (missingPlayers > 0 && availableSlots > 0) {
+        if (!spawnTeammate())
+            return false;
+        missingPlayers--;
+        availableSlots--;
+    }
+    return true;
 }
 
 bool DemoAi::waitForTeamExpansion(int activePlayers, int maxAttempts)
@@ -163,6 +209,8 @@ bool DemoAi::waitForTeamExpansion(int activePlayers, int maxAttempts)
             << ", slots " << _expansion.availableSlots()
             << ", pending eggs " << _expansion.pendingEggs()
             << std::endl;
+        if (!spawnAvailableTeammates())
+            return false;
         if (!_expansion.needsAdditionalSlots())
             return true;
         if (_expansion.pendingEggs() == 0 && !_expansion.createEggIfNeeded())
