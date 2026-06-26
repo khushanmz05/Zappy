@@ -129,6 +129,27 @@ bool DemoAi::ensureFood()
     return true;
 }
 
+bool DemoAi::ensureTeamCapacity()
+{
+    int activePlayers = _coordination.arrivedParticipantCount();
+
+    if (activePlayers < 1)
+        activePlayers = 1;
+    _coordination.setObjective("checking_team_capacity");
+    std::cout << "Objective: Checking team capacity" << std::endl;
+    if (!_expansion.refreshCapacity(activePlayers))
+        return false;
+    std::cout << "Expansion: active " << _expansion.activePlayers()
+        << ", required " << _expansion.requiredPlayers()
+        << ", slots " << _expansion.availableSlots()
+        << ", pending eggs " << _expansion.pendingEggs() << std::endl;
+    if (!_expansion.needsAdditionalSlots())
+        return true;
+    if (!_expansion.createEggIfNeeded())
+        return false;
+    return waitForTeamExpansion(activePlayers, 20);
+}
+
 bool DemoAi::waitForTeamExpansion(int activePlayers, int maxAttempts)
 {
     _coordination.setObjective("expanding_team");
@@ -205,6 +226,8 @@ bool DemoAi::run()
 
         std::cout << "Objective: Starting level 2 demo" << std::endl;
         if (!ensureFood())
+            return false;
+        if (!ensureTeamCapacity())
             return false;
         if (!searchResource("linemate", attempts))
             return fail("linemate not found");

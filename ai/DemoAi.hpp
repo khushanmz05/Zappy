@@ -29,6 +29,7 @@ private:
     bool searchResource(const std::string &resource, int maxAttempts);
     bool searchMove(int attempt);
     bool ensureFood();
+    bool ensureTeamCapacity();
     bool waitForTeamExpansion(int activePlayers, int maxAttempts);
     bool prepareLinemate();
     bool coordinateIncantation();
