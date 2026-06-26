@@ -20,7 +20,8 @@ void WorldController::parseLine(const std::string &line)
         {"mct", &WorldController::handleMct},
         {"tna", &WorldController::handleTna},
         {"pic", &WorldController::handlePic},
-        {"pie", &WorldController::handlePie}
+        {"pie", &WorldController::handlePie},
+        {"seg", &WorldController::handleSeg}
     };
     auto it = handlers.find(cmd);
 
@@ -90,4 +91,9 @@ void WorldController::handlePie(std::istringstream &iss)
     if (iss.fail() || !_world.isInitialized())
         return;
     _world.stopIncantation(x, y);
+}
+
+void WorldController::handleSeg(std::istringstream &iss)
+{
+    iss >> _winner;
 }
