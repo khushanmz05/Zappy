@@ -43,7 +43,8 @@ AI_SRC = \
 	ai/AiProtocol.cpp \
 	ai/main.cpp \
 	ai/AiClient.cpp \
-	ai/SurvivalAi.cpp
+	ai/SurvivalAi.cpp \
+	ai/DemoAi.cpp
 
 SERVER_OBJ = $(SERVER_SRC:.cpp=.o)
 GUI_OBJ = $(GUI_SRC:.cpp=.o)

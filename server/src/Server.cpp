@@ -156,6 +156,9 @@ void Server::writeClient(std::size_t index)
 
 void Server::closeClient(std::size_t index)
 {
+    if (_clients[index].hasPlayer())
+        _commandExecutor.cancelIncantationsForPlayer(
+            _clients[index].player().id);
     _clients[index].closeFd();
 }
 
@@ -299,9 +302,14 @@ void Server::startNextCommand(Client &client)
     if (client.hasRunningCommand() || client.commands().empty())
         return;
     Command command = client.commands().pop();
+
+    if (command.getType() == CommandType::Incantation
+        && !_commandExecutor.startIncantation(client)) {
+        client.output().append("ko\n");
+        return;
+    }
     long long milliseconds = getCommandDuration(command.getType())
         * 1000LL / _config.freq;
-
     client.startCommand(command, std::chrono::steady_clock::now()
         + std::chrono::milliseconds(milliseconds));
 }
@@ -313,7 +321,10 @@ void Server::finishCommand(Client &client)
     Command command = client.runningCommand();
 
     client.clearRunningCommand();
-    _commandExecutor.execute(client, command);
+    if (command.getType() == CommandType::Incantation)
+        _commandExecutor.finishIncantation(client);
+    else
+        _commandExecutor.execute(client, command);
 }
 
 void Server::updateAiCommands()
@@ -323,7 +334,8 @@ void Server::updateAiCommands()
             || client.shouldCloseAfterWrite())
             continue;
         finishCommand(client);
-        startNextCommand(client);
+        if (!client.isFrozen())
+            startNextCommand(client);
     }
 }
 
