@@ -2,6 +2,7 @@
 
 #include "AiClient.hpp"
 #include "CoordinationState.hpp"
+#include "TeamExpansionStrategy.hpp"
 
 #include <string>
 
@@ -15,6 +16,7 @@ public:
 private:
     AiClient &_client;
     CoordinationState _coordination;
+    TeamExpansionStrategy _expansion;
     int _requestId;
 
     bool fail(const std::string &message) const;
@@ -27,6 +29,7 @@ private:
     bool searchResource(const std::string &resource, int maxAttempts);
     bool searchMove(int attempt);
     bool ensureFood();
+    bool waitForTeamExpansion(int activePlayers, int maxAttempts);
     bool prepareLinemate();
     bool coordinateIncantation();
 };

@@ -5,7 +5,7 @@
 
 DemoAi::DemoAi(AiClient &client, const std::string &team,
     const std::string &sender, int requestId)
-    : _client(client), _coordination(client, team, sender)
+    : _client(client), _coordination(client, team, sender), _expansion(client)
 {
     _requestId = requestId;
 }
@@ -127,6 +127,31 @@ bool DemoAi::ensureFood()
     if (!_client.take("food"))
         return fail("Take food failed");
     return true;
+}
+
+bool DemoAi::waitForTeamExpansion(int activePlayers, int maxAttempts)
+{
+    _coordination.setObjective("expanding_team");
+    for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+        std::cout << "Expansion: checking team capacity (attempt "
+            << attempt << "/" << maxAttempts << ")" << std::endl;
+        if (!_expansion.refreshCapacity(activePlayers))
+            return false;
+        std::cout << "Expansion: active " << _expansion.activePlayers()
+            << ", required " << _expansion.requiredPlayers()
+            << ", slots " << _expansion.availableSlots()
+            << ", pending eggs " << _expansion.pendingEggs()
+            << std::endl;
+        if (!_expansion.needsAdditionalSlots())
+            return true;
+        if (_expansion.pendingEggs() == 0 && !_expansion.createEggIfNeeded())
+            return false;
+        if (!_coordination.maintainFood(5))
+            return fail("food management failed during expansion");
+        if (!processCoordination())
+            return false;
+    }
+    return fail("team expansion timed out");
 }
 
 bool DemoAi::prepareLinemate()
