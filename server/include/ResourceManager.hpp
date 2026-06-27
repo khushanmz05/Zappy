@@ -9,10 +9,11 @@
 #include <utility>
 #include <vector>
 
-class ResourceManager {
+class ResourceManager
+{
 public:
     ResourceManager(const Config &config, World &world,
-        std::vector<Client> &clients);
+                    std::vector<Client> &clients);
 
     void initialize();
     void update();
@@ -26,8 +27,6 @@ private:
     std::chrono::steady_clock::time_point _nextRespawn;
 
     int getTarget(std::size_t resource) const;
-    int count(std::size_t resource) const;
     long long getIntervalMilliseconds() const;
-    std::pair<int, int> addRandom(std::size_t resource);
     void respawnMissing();
 };
