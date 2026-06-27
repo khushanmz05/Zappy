@@ -1,4 +1,6 @@
 #include "CoordinationState.hpp"
+#include "IncantationRules.hpp"
+#include <algorithm>
 #include <iostream>
 #include <sstream>
 
@@ -14,6 +16,17 @@ CoordinationState::CoordinationState(AiClient &client,
 void CoordinationState::setObjective(const std::string &objective)
 {
     _objective = objective;
+}
+
+void CoordinationState::resetIncantation()
+{
+    _activeRequestId = 0;
+    _activeRequestLevel = 0;
+    _isCoordinator = false;
+    _incantationStarted = false;
+    _coordinatorSender.clear();
+    _arrivedParticipants.clear();
+    _objective = "idle";
 }
 
 const std::string &CoordinationState::objective() const
@@ -36,12 +49,13 @@ bool CoordinationState::requestIncantation(int requestId)
     if (requestId <= 0)
         return false;
     _activeRequestId = requestId;
+    _activeRequestLevel = _client.currentLevel();
     _coordinatorSender = _sender;
     _isCoordinator = true;
     _incantationStarted = false;
     _objective = "gathering_for_incantation";
     _arrivedParticipants.clear();
-    _arrivedParticipants.insert(_sender);
+    _arrivedParticipants.push_back(_sender);
     message = makeIncantationRequestMessage(_team, _sender,
         _client.currentLevel(), requestId);
     std::cout << "Coordination: requesting incantation "
@@ -51,16 +65,39 @@ bool CoordinationState::requestIncantation(int requestId)
     return startIncantationIfReady();
 }
 
+bool CoordinationState::repeatIncantationRequest()
+{
+    std::string message;
+
+    if (!_isCoordinator || _activeRequestId <= 0)
+        return false;
+    message = makeIncantationRequestMessage(_team, _sender,
+        _client.currentLevel(), _activeRequestId);
+    return _client.broadcast(message);
+}
+
 bool CoordinationState::processPendingBroadcasts()
 {
     bool handled = false;
+    bool hasLatestRequest = false;
+    AiClient::BroadcastMessage latestRequest;
 
     while (_client.hasBroadcastMessage()) {
         AiClient::BroadcastMessage broadcast = _client.popBroadcastMessage();
+        TeamMessage message;
 
+        if (parseTeamMessage(broadcast.message, message)
+            && message.team == _team && message.sender != _sender
+            && message.type == "incantation_request") {
+            latestRequest = broadcast;
+            hasLatestRequest = true;
+            continue;
+        }
         if (handleTeamMessage(broadcast))
             handled = true;
     }
+    if (hasLatestRequest && handleTeamMessage(latestRequest))
+        handled = true;
     return handled;
 }
 
@@ -70,14 +107,14 @@ bool CoordinationState::moveTowardBroadcast(int direction)
         << direction << std::endl;
     if (direction == 0)
         return true;
-    if (direction == 1 || direction == 2 || direction == 8)
+    if (direction == 1)
         return _client.forward();
-    if (direction == 3 || direction == 4) {
+    if (direction == 2 || direction == 3 || direction == 4) {
         if (!_client.left())
             return false;
         return _client.forward();
     }
-    if (direction == 6 || direction == 7) {
+    if (direction == 6 || direction == 7 || direction == 8) {
         if (!_client.right())
             return false;
         return _client.forward();
@@ -119,9 +156,34 @@ int CoordinationState::activeRequestId() const
     return _activeRequestId;
 }
 
+int CoordinationState::activeRequestLevel() const
+{
+    return _activeRequestLevel;
+}
+
 int CoordinationState::arrivedParticipantCount() const
 {
     return static_cast<int>(_arrivedParticipants.size());
+}
+
+int CoordinationState::knownPlayerCount() const
+{
+    return static_cast<int>(_knownTeammates.size()) + 1;
+}
+
+void CoordinationState::rememberTeammate(const std::string &sender)
+{
+    if (std::find(_knownTeammates.begin(), _knownTeammates.end(), sender)
+        != _knownTeammates.end())
+        return;
+    _knownTeammates.push_back(sender);
+}
+
+bool CoordinationState::hasArrivedParticipant(
+    const std::string &sender) const
+{
+    return std::find(_arrivedParticipants.begin(), _arrivedParticipants.end(),
+        sender) != _arrivedParticipants.end();
 }
 
 bool CoordinationState::confirmArrival()
@@ -165,12 +227,7 @@ bool CoordinationState::currentTileHasFood(
 
 int CoordinationState::requiredParticipantCount() const
 {
-    const int requiredPlayers[] = {0, 1, 2, 2, 4, 4, 6, 6};
-    int level = _client.currentLevel();
-
-    if (level < 1 || level > 7)
-        return 0;
-    return requiredPlayers[level];
+    return requiredPlayerCountForLevel(_client.currentLevel());
 }
 
 bool CoordinationState::startIncantationIfReady()
@@ -192,11 +249,13 @@ bool CoordinationState::startIncantationIfReady()
     if (!_client.incantation()) {
         _objective = "incantation_failed";
         _activeRequestId = 0;
+        _activeRequestLevel = 0;
         _isCoordinator = false;
         return false;
     }
     _objective = "incantation_complete";
     _activeRequestId = 0;
+    _activeRequestLevel = 0;
     _isCoordinator = false;
     std::cout << "Coordination: incantation succeeded, level "
         << _client.currentLevel() << std::endl;
@@ -214,11 +273,26 @@ bool CoordinationState::handleTeamMessage(
         return false;
     if (message.sender == _sender)
         return false;
+    rememberTeammate(message.sender);
     if (message.type == "incantation_request") {
-        if (_seenRequests.find(message.requestId) != _seenRequests.end())
+        if (message.level < _client.currentLevel())
+            return false;
+        if (_isCoordinator && _activeRequestId > 0) {
+            if (_sender < message.sender) {
+                std::cout << "Coordination: keeping own request "
+                    << _activeRequestId << std::endl;
+                return false;
+            }
+            std::cout << "Coordination: yielding to request "
+                << message.requestId << " from " << message.sender << std::endl;
+            _arrivedParticipants.clear();
+        }
+        if (_objective == "waiting_for_incantation"
+            && message.requestId == _activeRequestId)
             return false;
         _seenRequests.insert(message.requestId);
         _activeRequestId = message.requestId;
+        _activeRequestLevel = message.level;
         _coordinatorSender = message.sender;
         _isCoordinator = false;
         _incantationStarted = false;
@@ -245,10 +319,9 @@ bool CoordinationState::handleTeamMessage(
             return false;
         if (message.requestId != _activeRequestId)
             return false;
-        if (_arrivedParticipants.find(message.sender)
-            != _arrivedParticipants.end())
+        if (hasArrivedParticipant(message.sender))
             return false;
-        _arrivedParticipants.insert(message.sender);
+        _arrivedParticipants.push_back(message.sender);
         std::cout << "Coordination: teammate " << message.sender
             << " arrived for request " << message.requestId << " ("
             << arrivedParticipantCount() << " participant(s))" << std::endl;

@@ -1,6 +1,7 @@
 #include "AiClient.hpp"
 #include <cerrno>
 #include <cstring>
+#include <fcntl.h>
 #include <iostream>
 #include <netdb.h>
 #include <sstream>
@@ -34,6 +35,7 @@ void AiClient::connectToServer()
             address->ai_protocol);
         if (_socket == -1)
             continue;
+        fcntl(_socket, F_SETFD, FD_CLOEXEC);
         if (connect(_socket, address->ai_addr, address->ai_addrlen) == 0)
             break;
         close(_socket);
