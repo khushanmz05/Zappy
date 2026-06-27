@@ -1,12 +1,13 @@
 #include "AiCommandExecutor.hpp"
 #include "GuiBroadcaster.hpp"
+#include "Resource.hpp"
 
 #include <array>
 #include <vector>
 
 struct IncantationRequirement {
     int players;
-    std::array<int, 7> resources;
+    std::array<int, Resource::COUNT> resources;
 };
 
 static const std::array<IncantationRequirement, 8> REQUIREMENTS = {{
@@ -19,20 +20,6 @@ static const std::array<IncantationRequirement, 8> REQUIREMENTS = {{
     {6, {0, 1, 2, 3, 0, 1, 0}},
     {6, {0, 2, 2, 2, 2, 2, 1}}
 }};
-
-static const std::array<std::string, 7> RESOURCE_NAMES = {
-    "food", "linemate", "deraumere", "sibur",
-    "mendiane", "phiras", "thystame"
-};
-
-static int resourceIndex(const std::string &resource)
-{
-    for (std::size_t i = 0; i < RESOURCE_NAMES.size(); ++i) {
-        if (RESOURCE_NAMES[i] == resource)
-            return static_cast<int>(i);
-    }
-    return -1;
-}
 
 static int wrapCoordinate(int value, int limit)
 {
@@ -102,9 +89,9 @@ static std::string tileContent(const Tile &tile)
 {
     std::string content = "player";
 
-    for (std::size_t i = 0; i < RESOURCE_NAMES.size(); ++i) {
+    for (std::size_t i = 0; i < Resource::NAMES.size(); ++i) {
         for (int amount = 0; amount < tile.resources[i]; ++amount)
-            content += " " + RESOURCE_NAMES[i];
+            content += " " + std::string(Resource::NAMES[i]);
     }
     return content;
 }
@@ -142,10 +129,10 @@ std::string AiCommandExecutor::inventory(const Client &client) const
 {
     std::string response = "[";
 
-    for (std::size_t i = 0; i < RESOURCE_NAMES.size(); ++i) {
+    for (std::size_t i = 0; i < Resource::NAMES.size(); ++i) {
         if (i != 0)
             response += ", ";
-        response += RESOURCE_NAMES[i] + " "
+        response += std::string(Resource::NAMES[i]) + " "
             + std::to_string(client.player().inventory[i]);
     }
     return response + "]\n";
@@ -186,13 +173,10 @@ std::string AiCommandExecutor::move(Client &client, CommandType type)
 std::string AiCommandExecutor::take(Client &client,
     const std::string &resource)
 {
-    int index = resourceIndex(resource);
+    int index = Resource::indexOf(resource);
     PlayerState &player = client.player();
-    Tile &tile = _world.getTile(player.x, player.y);
-
-    if (index < 0 || tile.resources[index] <= 0)
+    if (!_world.takeResource(player.x, player.y, index))
         return "ko\n";
-    --tile.resources[index];
     ++player.inventory[static_cast<std::size_t>(index)];
     GuiBroadcaster::send(_clients, GuiBroadcaster::makePgt(player, index));
     GuiBroadcaster::send(_clients, GuiBroadcaster::makePin(player));
@@ -204,15 +188,13 @@ std::string AiCommandExecutor::take(Client &client,
 std::string AiCommandExecutor::set(Client &client,
     const std::string &resource)
 {
-    int index = resourceIndex(resource);
+    int index = Resource::indexOf(resource);
     PlayerState &player = client.player();
-    Tile &tile = _world.getTile(player.x, player.y);
-
     if (index < 0
         || player.inventory[static_cast<std::size_t>(index)] <= 0)
         return "ko\n";
     --player.inventory[static_cast<std::size_t>(index)];
-    ++tile.resources[index];
+    _world.placeResource(player.x, player.y, index);
     GuiBroadcaster::send(_clients, GuiBroadcaster::makePdr(player, index));
     GuiBroadcaster::send(_clients, GuiBroadcaster::makePin(player));
     GuiBroadcaster::send(_clients,
@@ -298,14 +280,9 @@ int AiCommandExecutor::findIncantation(int initiatorId) const
 bool AiCommandExecutor::hasRequiredResources(
     const IncantationState &state) const
 {
-    const Tile &tile = _world.getTile(state.x, state.y);
     const auto &resources = REQUIREMENTS[state.level].resources;
 
-    for (std::size_t i = 0; i < resources.size(); ++i) {
-        if (tile.resources[i] < resources[i])
-            return false;
-    }
-    return true;
+    return _world.hasResources(state.x, state.y, resources);
 }
 
 bool AiCommandExecutor::participantsAreValid(
@@ -381,11 +358,9 @@ void AiCommandExecutor::sendIncantationFailure(
 void AiCommandExecutor::sendIncantationSuccess(
     const IncantationState &state)
 {
-    Tile &tile = _world.getTile(state.x, state.y);
     const auto &resources = REQUIREMENTS[state.level].resources;
 
-    for (std::size_t i = 0; i < resources.size(); ++i)
-        tile.resources[i] -= resources[i];
+    _world.consumeResources(state.x, state.y, resources);
     for (int id : state.playerIds) {
         Client *participant = findPlayer(id);
 

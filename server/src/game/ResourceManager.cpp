@@ -2,35 +2,19 @@
 #include "GuiBroadcaster.hpp"
 
 #include <algorithm>
-#include <array>
 
 ResourceManager::ResourceManager(const Config &config, World &world,
-                                 std::vector<Client> &clients)
-    : _config(config), _world(world), _clients(clients),
-      _rng(std::random_device{}())
+    std::vector<Client> &clients)
+    : _config(config), _world(world), _clients(clients)
 {
     _nextRespawn = std::chrono::steady_clock::now();
 }
 
 void ResourceManager::initialize()
 {
-    std::array<int, 7> targets;
-
-    for (std::size_t resource = 0; resource < targets.size(); ++resource)
-        targets[resource] = getTarget(resource);
-
-    _world.fillResources(targets, _rng);
-    _nextRespawn = std::chrono::steady_clock::now() + std::chrono::milliseconds(getIntervalMilliseconds());
-}
-
-int ResourceManager::getTarget(std::size_t resource) const
-{
-    static const std::array<double, 7> densities = {
-        0.5, 0.3, 0.15, 0.1, 0.1, 0.08, 0.05};
-    int target = static_cast<int>(
-        _config.width * _config.height * densities[resource]);
-
-    return std::max(1, target);
+    _world.initializeResources();
+    _nextRespawn = std::chrono::steady_clock::now()
+        + std::chrono::milliseconds(getIntervalMilliseconds());
 }
 
 long long ResourceManager::getIntervalMilliseconds() const
@@ -40,16 +24,10 @@ long long ResourceManager::getIntervalMilliseconds() const
 
 void ResourceManager::respawnMissing()
 {
-    std::array<int, 7> targets;
-
-    for (std::size_t resource = 0; resource < targets.size(); ++resource)
-        targets[resource] = getTarget(resource);
-
     std::vector<std::pair<int, int>> changedTiles =
-        _world.respawnResources(targets, _rng);
+        _world.respawnMissingResources();
 
-    for (const auto &tile : changedTiles)
-    {
+    for (const auto &tile : changedTiles) {
         GuiBroadcaster::send(_clients,
                              GuiBroadcaster::makeBct(_world, tile.first, tile.second));
     }

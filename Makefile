@@ -46,7 +46,7 @@ GUI_SRC = \
 	gui/src/render/Camera.cpp \
 	gui/src/render/render.cpp \
 	gui/src/ui/Mainmenu.cpp \
-    gui/src/ui/Victoryscreen.cpp
+	gui/src/ui/Victoryscreen.cpp
 
 SERVER_OBJ = $(SERVER_SRC:.cpp=.o)
 GUI_OBJ = $(GUI_SRC:.cpp=.o)
