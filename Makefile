@@ -33,7 +33,7 @@ SERVER_SRC = \
 	server/src/game/FoodManager.cpp \
 	common/src/Socket.cpp \
 	common/src/Buffer.cpp \
-	server/src/World.cpp
+	common/src/World.cpp
 
 GUI_SRC = \
 	gui/src/main.cpp \
@@ -42,11 +42,11 @@ GUI_SRC = \
 	gui/src/controller/GuiControleParser.cpp \
 	gui/src/controller/Worldcontroller.cpp \
 	gui/src/controller/Playercontroller.cpp \
-	gui/src/model/World.cpp \
+	common/src/World.cpp \
 	gui/src/render/Camera.cpp \
 	gui/src/render/render.cpp \
 	gui/src/ui/Mainmenu.cpp \
-    gui/src/ui/Victoryscreen.cpp
+	gui/src/ui/Victoryscreen.cpp
 
 SERVER_OBJ = $(SERVER_SRC:.cpp=.o)
 GUI_OBJ = $(GUI_SRC:.cpp=.o)
