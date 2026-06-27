@@ -43,6 +43,23 @@ static int wrapCoordinate(int value, int limit)
     return value;
 }
 
+static int directionPart(int value)
+{
+    if (value < 0)
+        return -1;
+    if (value > 0)
+        return 1;
+    return 0;
+}
+
+static int broadcastDirectionKey(int dx, int dy)
+{
+    int horizontal = directionPart(dx);
+    int vertical = directionPart(dy);
+
+    return (vertical + 1) * 3 + horizontal + 1;
+}
+
 static std::string tileContent(const Tile &tile)
 {
     std::string content = "player";
@@ -76,6 +93,8 @@ void AiCommandExecutor::execute(Client &client, const Command &command)
         response = take(client, command.getArgument());
     else if (command.getType() == CommandType::Set)
         response = set(client, command.getArgument());
+    else if (command.getType() == CommandType::Broadcast)
+        response = broadcast(client, command.getArgument());
     else if (command.getType() == CommandType::ConnectNbr)
         response = connectNbr(client);
     client.output().append(response);
@@ -160,6 +179,77 @@ std::string AiCommandExecutor::set(Client &client,
     GuiBroadcaster::send(_clients, GuiBroadcaster::makePin(player));
     GuiBroadcaster::send(_clients,
         GuiBroadcaster::makeBct(_world, player.x, player.y));
+    return "ok\n";
+}
+
+int AiCommandExecutor::broadcastDirection(const PlayerState &sender,
+    const PlayerState &receiver) const
+{
+    int dx = sender.x - receiver.x;
+    int dy = sender.y - receiver.y;
+    int absoluteDirection = 1;
+    int relativeDirection = 0;
+
+    if (dx > _world.getWidth() / 2)
+        dx -= _world.getWidth();
+    if (dx < -_world.getWidth() / 2)
+        dx += _world.getWidth();
+    if (dy > _world.getHeight() / 2)
+        dy -= _world.getHeight();
+    if (dy < -_world.getHeight() / 2)
+        dy += _world.getHeight();
+    if (dx == 0 && dy == 0)
+        return 0;
+    switch (broadcastDirectionKey(dx, dy)) {
+    case 0:
+        absoluteDirection = 2;
+        break;
+    case 1:
+        absoluteDirection = 1;
+        break;
+    case 2:
+        absoluteDirection = 8;
+        break;
+    case 3:
+        absoluteDirection = 3;
+        break;
+    case 5:
+        absoluteDirection = 7;
+        break;
+    case 6:
+        absoluteDirection = 4;
+        break;
+    case 7:
+        absoluteDirection = 5;
+        break;
+    case 8:
+        absoluteDirection = 6;
+        break;
+    default:
+        absoluteDirection = 1;
+        break;
+    }
+    relativeDirection = absoluteDirection - ((receiver.orientation - 1) * 2);
+    while (relativeDirection <= 0)
+        relativeDirection += 8;
+    while (relativeDirection > 8)
+        relativeDirection -= 8;
+    return relativeDirection;
+}
+
+std::string AiCommandExecutor::broadcast(Client &client, const std::string &message)
+{
+    const PlayerState &sender = client.player();
+
+    for (auto &receiver : _clients) {
+        if (&receiver == &client || receiver.getType() != ClientType::Ai
+            || !receiver.hasPlayer() || !receiver.isAlive()
+            || receiver.shouldCloseAfterWrite())
+            continue;
+        receiver.output().append("message "
+            + std::to_string(broadcastDirection(sender, receiver.player()))
+            + ", " + message + "\n");
+    }
     return "ok\n";
 }
 

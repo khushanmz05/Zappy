@@ -6,6 +6,8 @@
 #include "TeamExpansionStrategy.hpp"
 
 #include <string>
+#include <sys/types.h>
+#include <vector>
 
 class DemoAi {
 public:
@@ -24,6 +26,7 @@ private:
     int _requestId;
     int _spawnedPlayers = 0;
     bool _canSpawnTeammates = false;
+    std::vector<pid_t> _spawnedPids;
 
     bool fail(const std::string &message) const;
     bool processCoordination();
@@ -35,10 +38,15 @@ private:
     bool searchResource(const std::string &resource, int maxAttempts);
     bool searchMove(int attempt);
     bool ensureFood();
+    bool hasEnoughFoodToWait(int minimumFood);
     bool ensureTeamCapacity();
     bool spawnTeammate();
+    void cleanupSpawnedTeammates();
     bool spawnAvailableTeammates();
     bool waitForTeamExpansion(int activePlayers, int maxAttempts);
-    bool prepareLinemate();
+    int estimatedActivePlayers() const;
+    bool collectResource(const std::string &resource, int amount);
+    bool prepareCurrentLevelResources();
     bool coordinateIncantation();
+    bool runFollower();
 };

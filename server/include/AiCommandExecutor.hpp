@@ -37,8 +37,11 @@ private:
     std::string move(Client &client, CommandType type);
     std::string take(Client &client, const std::string &resource);
     std::string set(Client &client, const std::string &resource);
+    std::string broadcast(Client &client, const std::string &message);
     std::string connectNbr(const Client &client) const;
     int getConnectedPlayers(const std::string &team) const;
+    int broadcastDirection(const PlayerState &sender,
+        const PlayerState &receiver) const;
     std::vector<Client *> getIncantationPlayers(const PlayerState &player);
     bool hasRequiredResources(const IncantationState &state) const;
     bool participantsAreValid(const IncantationState &state) const;

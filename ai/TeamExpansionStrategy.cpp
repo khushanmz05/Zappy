@@ -1,4 +1,5 @@
 #include "TeamExpansionStrategy.hpp"
+#include "IncantationRules.hpp"
 #include <iostream>
 
 TeamExpansionStrategy::TeamExpansionStrategy(AiClient &client)
@@ -34,12 +35,7 @@ bool TeamExpansionStrategy::refreshCapacity(int activePlayers)
 
 int TeamExpansionStrategy::requiredPlayers() const
 {
-    const int requiredByLevel[] = {0, 1, 2, 2, 4, 4, 6, 6};
-    int level = _client.currentLevel();
-
-    if (level < 1 || level > 7)
-        return 0;
-    return requiredByLevel[level];
+    return requiredPlayerCountForLevel(_client.currentLevel());
 }
 
 int TeamExpansionStrategy::activePlayers() const
