@@ -25,13 +25,3 @@ void World::resize(int width, int height)
         }
     }
 }
-
-Tile &World::getTile(int x, int y)
-{
-    return _tiles[y][x];
-}
-
-const Tile &World::getTile(int x, int y) const
-{
-    return _tiles[y][x];
-}
