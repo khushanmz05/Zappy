@@ -5,6 +5,8 @@
 #ifndef WORLD_HPP
 #define WORLD_HPP
 
+#include <array>
+#include <random>
 #include <set>
 #include <string>
 #include <utility>
@@ -13,11 +15,20 @@
 #include "Team.hpp"
 #include "Tile.hpp"
 
-class World {
+class World
+{
 public:
     World() = default;
 
     void resize(int width, int height);
+    void resetResources();
+    int countResource(std::size_t resource) const;
+    std::pair<int, int> addRandomResource(std::size_t resource,
+                                          std::mt19937 &rng);
+    std::vector<std::pair<int, int>> fillResources(
+        const std::array<int, 7> &amounts, std::mt19937 &rng);
+    std::vector<std::pair<int, int>> respawnResources(
+        const std::array<int, 7> &targets, std::mt19937 &rng);
     void startIncantation(int x, int y);
     void stopIncantation(int x, int y);
     bool isIncanting(int x, int y) const;
@@ -38,7 +49,7 @@ public:
     {
         return _tiles;
     }
-    
+
     void addTeam(const std::string &name);
     const std::vector<Team> &getTeams() const { return _teams; }
 
@@ -57,4 +68,4 @@ private:
     std::vector<Team> _teams;
 };
 
-#endif //WORLD_HPP
+#endif // WORLD_HPP
