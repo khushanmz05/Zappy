@@ -12,10 +12,13 @@
 #include "../controller/GuiProtocolParser.hpp"
 #include "../controller/PlayerController.hpp"
 #include "../controller/WorldController.hpp"
-#include "../model/World.hpp"
+#include "World.hpp"
 #include "../network/NetworkClient.hpp"
 #include "../render/Camera.hpp"
 #include "../render/Render.hpp"
+#include "../ui/Mainmenu.hpp"
+#include "../ui/Victoryscreen.hpp"
+#include "Gamestate.hpp"
 
 class Game {
 public:
@@ -32,8 +35,15 @@ private:
     Camera _camera;
     Renderer _renderer;
     sf::Music _music;
+    MainMenu _menu;
+    VictoryScreen _victoryScreen;
+    GameState _state;
 
     void loadMusic();
+    void runMenu();
+    void runGame();
+    void runVictory(const std::string &winner);
+
 };
 
 #endif //GAME_HPP

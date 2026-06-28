@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 #include "../controller/PlayerController.hpp"
-#include "../model/World.hpp"
+#include "World.hpp"
 
 class Renderer
 {
@@ -58,6 +58,7 @@ public:
     void addIncantationStart(int x, int y);
     void addIncantationResult(int x, int y, bool success);
     void toggleDebugPanel();
+    const sf::Font &getFont() const { return _font; }
 
 private:
     void computeLayout();

@@ -39,6 +39,7 @@ private:
     std::string set(Client &client, const std::string &resource);
     std::string broadcast(Client &client, const std::string &message);
     std::string connectNbr(const Client &client) const;
+    std::string broadcast(Client &client, const std::string &message);
     int getConnectedPlayers(const std::string &team) const;
     int broadcastDirection(const PlayerState &sender,
         const PlayerState &receiver) const;

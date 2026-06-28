@@ -58,6 +58,12 @@ std::string GuiBroadcaster::makePdr(const PlayerState &player, int resource)
         + std::to_string(resource) + "\n";
 }
 
+std::string GuiBroadcaster::makePbc(const PlayerState &player,
+    const std::string &message)
+{
+    return "pbc #" + std::to_string(player.id) + " " + message + "\n";
+}
+
 std::vector<PlayerState> GuiBroadcaster::getPlayers(
     const std::vector<Client> &clients)
 {

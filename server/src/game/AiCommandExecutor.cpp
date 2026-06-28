@@ -1,12 +1,13 @@
 #include "AiCommandExecutor.hpp"
 #include "GuiBroadcaster.hpp"
+#include "Resource.hpp"
 
 #include <array>
 #include <vector>
 
 struct IncantationRequirement {
     int players;
-    std::array<int, 7> resources;
+    std::array<int, Resource::COUNT> resources;
 };
 
 static const std::array<IncantationRequirement, 8> REQUIREMENTS = {{
@@ -20,20 +21,6 @@ static const std::array<IncantationRequirement, 8> REQUIREMENTS = {{
     {6, {0, 2, 2, 2, 2, 2, 1}}
 }};
 
-static const std::array<std::string, 7> RESOURCE_NAMES = {
-    "food", "linemate", "deraumere", "sibur",
-    "mendiane", "phiras", "thystame"
-};
-
-static int resourceIndex(const std::string &resource)
-{
-    for (std::size_t i = 0; i < RESOURCE_NAMES.size(); ++i) {
-        if (RESOURCE_NAMES[i] == resource)
-            return static_cast<int>(i);
-    }
-    return -1;
-}
-
 static int wrapCoordinate(int value, int limit)
 {
     if (value < 0)
@@ -43,30 +30,68 @@ static int wrapCoordinate(int value, int limit)
     return value;
 }
 
-static int directionPart(int value)
+static int shortestDelta(int origin, int target, int size)
 {
-    if (value < 0)
-        return -1;
-    if (value > 0)
-        return 1;
-    return 0;
+    int delta = target - origin;
+
+    if (delta > size / 2)
+        delta -= size;
+    if (delta < -(size / 2))
+        delta += size;
+    return delta;
 }
 
-static int broadcastDirectionKey(int dx, int dy)
+static int directionFromRelative(int forward, int right)
 {
-    int horizontal = directionPart(dx);
-    int vertical = directionPart(dy);
+    if (forward == 0 && right == 0)
+        return 0;
+    if (forward > 0)
+        return right < 0 ? 2 : (right > 0 ? 8 : 1);
+    if (forward < 0)
+        return right < 0 ? 4 : (right > 0 ? 6 : 5);
+    return right < 0 ? 3 : 7;
+}
 
-    return (vertical + 1) * 3 + horizontal + 1;
+static int forwardDelta(int orientation, int dx, int dy)
+{
+    if (orientation == 1)
+        return -dy;
+    if (orientation == 2)
+        return dx;
+    if (orientation == 3)
+        return dy;
+    return -dx;
+}
+
+static int rightDelta(int orientation, int dx, int dy)
+{
+    if (orientation == 1)
+        return dx;
+    if (orientation == 2)
+        return dy;
+    if (orientation == 3)
+        return -dx;
+    return -dy;
+}
+
+static int broadcastDirection(const PlayerState &sender,
+    const PlayerState &receiver, int width, int height)
+{
+    int dx = shortestDelta(receiver.x, sender.x, width);
+    int dy = shortestDelta(receiver.y, sender.y, height);
+    int forward = forwardDelta(receiver.orientation, dx, dy);
+    int right = rightDelta(receiver.orientation, dx, dy);
+
+    return directionFromRelative(forward, right);
 }
 
 static std::string tileContent(const Tile &tile)
 {
     std::string content = "player";
 
-    for (std::size_t i = 0; i < RESOURCE_NAMES.size(); ++i) {
+    for (std::size_t i = 0; i < Resource::NAMES.size(); ++i) {
         for (int amount = 0; amount < tile.resources[i]; ++amount)
-            content += " " + RESOURCE_NAMES[i];
+            content += " " + std::string(Resource::NAMES[i]);
     }
     return content;
 }
@@ -97,6 +122,8 @@ void AiCommandExecutor::execute(Client &client, const Command &command)
         response = broadcast(client, command.getArgument());
     else if (command.getType() == CommandType::ConnectNbr)
         response = connectNbr(client);
+    else if (command.getType() == CommandType::Broadcast)
+        response = broadcast(client, command.getArgument());
     client.output().append(response);
 }
 
@@ -104,10 +131,10 @@ std::string AiCommandExecutor::inventory(const Client &client) const
 {
     std::string response = "[";
 
-    for (std::size_t i = 0; i < RESOURCE_NAMES.size(); ++i) {
+    for (std::size_t i = 0; i < Resource::NAMES.size(); ++i) {
         if (i != 0)
             response += ", ";
-        response += RESOURCE_NAMES[i] + " "
+        response += std::string(Resource::NAMES[i]) + " "
             + std::to_string(client.player().inventory[i]);
     }
     return response + "]\n";
@@ -148,13 +175,10 @@ std::string AiCommandExecutor::move(Client &client, CommandType type)
 std::string AiCommandExecutor::take(Client &client,
     const std::string &resource)
 {
-    int index = resourceIndex(resource);
+    int index = Resource::indexOf(resource);
     PlayerState &player = client.player();
-    Tile &tile = _world.getTile(player.x, player.y);
-
-    if (index < 0 || tile.resources[index] <= 0)
+    if (!_world.takeResource(player.x, player.y, index))
         return "ko\n";
-    --tile.resources[index];
     ++player.inventory[static_cast<std::size_t>(index)];
     GuiBroadcaster::send(_clients, GuiBroadcaster::makePgt(player, index));
     GuiBroadcaster::send(_clients, GuiBroadcaster::makePin(player));
@@ -166,15 +190,13 @@ std::string AiCommandExecutor::take(Client &client,
 std::string AiCommandExecutor::set(Client &client,
     const std::string &resource)
 {
-    int index = resourceIndex(resource);
+    int index = Resource::indexOf(resource);
     PlayerState &player = client.player();
-    Tile &tile = _world.getTile(player.x, player.y);
-
     if (index < 0
         || player.inventory[static_cast<std::size_t>(index)] <= 0)
         return "ko\n";
     --player.inventory[static_cast<std::size_t>(index)];
-    ++tile.resources[index];
+    _world.placeResource(player.x, player.y, index);
     GuiBroadcaster::send(_clients, GuiBroadcaster::makePdr(player, index));
     GuiBroadcaster::send(_clients, GuiBroadcaster::makePin(player));
     GuiBroadcaster::send(_clients,
@@ -275,6 +297,24 @@ std::string AiCommandExecutor::connectNbr(const Client &client) const
     return std::to_string(available) + "\n";
 }
 
+std::string AiCommandExecutor::broadcast(Client &sender,
+    const std::string &message)
+{
+    for (auto &receiver : _clients) {
+        if (!receiver.isAlive() || !receiver.isAuthenticated()
+            || receiver.getType() != ClientType::Ai || !receiver.hasPlayer()
+            || receiver.player().id == sender.player().id)
+            continue;
+        int direction = broadcastDirection(sender.player(), receiver.player(),
+            _world.getWidth(), _world.getHeight());
+        receiver.output().append("message " + std::to_string(direction)
+            + ", " + message + "\n");
+    }
+    GuiBroadcaster::send(_clients,
+        GuiBroadcaster::makePbc(sender.player(), message));
+    return "ok\n";
+}
+
 std::vector<Client *> AiCommandExecutor::getIncantationPlayers(
     const PlayerState &player)
 {
@@ -313,14 +353,9 @@ int AiCommandExecutor::findIncantation(int initiatorId) const
 bool AiCommandExecutor::hasRequiredResources(
     const IncantationState &state) const
 {
-    const Tile &tile = _world.getTile(state.x, state.y);
     const auto &resources = REQUIREMENTS[state.level].resources;
 
-    for (std::size_t i = 0; i < resources.size(); ++i) {
-        if (tile.resources[i] < resources[i])
-            return false;
-    }
-    return true;
+    return _world.hasResources(state.x, state.y, resources);
 }
 
 bool AiCommandExecutor::participantsAreValid(
@@ -396,11 +431,9 @@ void AiCommandExecutor::sendIncantationFailure(
 void AiCommandExecutor::sendIncantationSuccess(
     const IncantationState &state)
 {
-    Tile &tile = _world.getTile(state.x, state.y);
     const auto &resources = REQUIREMENTS[state.level].resources;
 
-    for (std::size_t i = 0; i < resources.size(); ++i)
-        tile.resources[i] -= resources[i];
+    _world.consumeResources(state.x, state.y, resources);
     for (int id : state.playerIds) {
         Client *participant = findPlayer(id);
 
