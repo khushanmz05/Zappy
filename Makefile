@@ -28,6 +28,7 @@ SERVER_SRC = \
 	server/src/protocol/CommandQueue.cpp \
 	server/src/protocol/GuiProtocol.cpp \
 	server/src/protocol/GuiBroadcaster.cpp \
+	server/src/protocol/GuiEvents.cpp \
 	server/src/game/AiCommandExecutor.cpp \
 	server/src/game/ResourceManager.cpp \
 	server/src/game/FoodManager.cpp \
