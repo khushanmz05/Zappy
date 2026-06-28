@@ -2,6 +2,7 @@
 
 #include <ostream>
 #include <streambuf>
+#include <iostream>
 
 class AiNullBuffer : public std::streambuf {
 public:
