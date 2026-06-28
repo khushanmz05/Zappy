@@ -26,7 +26,7 @@ Server::Server(const Config &config)
     : _config(config), _serverFd(-1), _nextPlayerId(1),
     _commandExecutor(_config, _world, _clients),
     _resourceManager(_config, _world, _clients),
-    _foodManager(_config, _clients)
+    _foodManager(_config, _clients), _gameEnded(false)
 {
     _world.resize(_config.width, _config.height);
     _resourceManager.initialize();
@@ -44,9 +44,13 @@ Server::~Server()
 void Server::run()
 {
     while (true) {
-        updateAiCommands();
-        _resourceManager.update();
-        _foodManager.update();
+        if (!_gameEnded) {
+            updateAiCommands();
+            if (!_gameEnded) {
+                _resourceManager.update();
+                _foodManager.update();
+            }
+        }
         buildPollFds();
         if (poll(_fds.data(), _fds.size(), getPollTimeout()) == -1) {
             if (errno == EINTR)
@@ -54,9 +58,15 @@ void Server::run()
             throw std::runtime_error("poll failed");
         }
         handlePollEvents();
-        updateAiCommands();
-        _resourceManager.update();
-        _foodManager.update();
+        if (_gameEnded && _clients.empty())
+            return;
+        if (!_gameEnded) {
+            updateAiCommands();
+            if (!_gameEnded) {
+                _resourceManager.update();
+                _foodManager.update();
+            }
+        }
     }
 }
 
@@ -115,6 +125,10 @@ void Server::acceptClient()
     }
     _clients.emplace_back(fd);
     _clients.back().output().append("WELCOME\n");
+    if (_gameEnded) {
+        _clients.back().output().append(GuiEvents::seg(_winningTeam));
+        _clients.back().markForClose();
+    }
 }
 
 void Server::readClient(std::size_t index)
@@ -184,6 +198,11 @@ void Server::processClientLines(Client &client)
 
 void Server::handleLine(Client &client, const std::string &line)
 {
+    if (_gameEnded) {
+        client.output().append(GuiEvents::seg(_winningTeam));
+        client.markForClose();
+        return;
+    }
     if (!client.isAuthenticated()) {
         authenticateClient(client, line);
         return;
@@ -210,7 +229,7 @@ void Server::handleAiCommand(Client &client, const std::string &line)
 void Server::handleGuiCommand(Client &client, const std::string &line)
 {
     client.output().append(GuiProtocol::handleCommand(_config, _world,
-                                                      GuiBroadcaster::getPlayers(_clients), line));
+        GuiBroadcaster::getPlayers(_clients), line));
 }
 
 void Server::authenticateClient(Client &client, const std::string &line)
@@ -230,7 +249,7 @@ void Server::authenticateGui(Client &client)
     client.output().append("msz " + std::to_string(_config.width) + " "
         + std::to_string(_config.height) + "\n");
     client.output().append(GuiProtocol::handleCommand(_config, _world,
-                                                      GuiBroadcaster::getPlayers(_clients), "mct"));
+        GuiBroadcaster::getPlayers(_clients), "mct"));
     for (const auto &team : _config.teams)
         client.output().append("tna " + team + "\n");
     for (const auto &player : GuiBroadcaster::getPlayers(_clients)) {
@@ -317,6 +336,57 @@ int Server::getAvailableSlots(const std::string &team) const
     return available;
 }
 
+int Server::countTeamPlayersAtLevel(const std::string &team, int level) const
+{
+    int count = 0;
+
+    for (const auto &client : _clients) {
+        if (client.getType() == ClientType::Ai && client.hasPlayer()
+            && client.isAlive() && !client.shouldCloseAfterWrite()
+            && client.player().team == team && client.player().level >= level)
+            ++count;
+    }
+    return count;
+}
+
+std::string Server::findWinningTeam() const
+{
+    for (const auto &team : _config.teams) {
+        if (countTeamPlayersAtLevel(team, GameRules::WinningLevel)
+            >= GameRules::WinningPlayers)
+            return team;
+    }
+    return "";
+}
+
+void Server::endGame(const std::string &team)
+{
+    std::string message = GuiEvents::seg(team);
+
+    if (_gameEnded)
+        return;
+    _gameEnded = true;
+    _winningTeam = team;
+    for (auto &client : _clients) {
+        if (!client.isAlive())
+            continue;
+        client.clearRunningCommand();
+        client.output().append(message);
+        client.markForClose();
+    }
+}
+
+void Server::checkVictoryCondition()
+{
+    std::string team;
+
+    if (_gameEnded)
+        return;
+    team = findWinningTeam();
+    if (!team.empty())
+        endGame(team);
+}
+
 int Server::getCommandDuration(CommandType type) const
 {
     if (type == CommandType::Inventory)
@@ -354,15 +424,18 @@ void Server::finishCommand(Client &client)
     Command command = client.runningCommand();
 
     client.clearRunningCommand();
-    if (command.getType() == CommandType::Incantation)
+    if (command.getType() == CommandType::Incantation) {
         _commandExecutor.finishIncantation(client);
-    else
+        checkVictoryCondition();
+    } else
         _commandExecutor.execute(client, command);
 }
 
 void Server::updateAiCommands()
 {
     for (auto &client : _clients) {
+        if (_gameEnded)
+            return;
         if (!client.isAlive() || client.getType() != ClientType::Ai
             || client.shouldCloseAfterWrite())
             continue;

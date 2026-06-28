@@ -5,6 +5,7 @@
 #include "Client.hpp"
 #include "Config.hpp"
 #include "FoodManager.hpp"
+#include "GameRules.hpp"
 #include "ResourceManager.hpp"
 #include "World.hpp"
 
@@ -29,6 +30,8 @@ private:
     AiCommandExecutor _commandExecutor;
     ResourceManager _resourceManager;
     FoodManager _foodManager;
+    bool _gameEnded;
+    std::string _winningTeam;
 
     void buildPollFds();
     void handlePollEvents();
@@ -50,6 +53,10 @@ private:
     int getAliveEggs(const std::string &team) const;
     Egg *claimEgg(const std::string &team);
     int getAvailableSlots(const std::string &team) const;
+    int countTeamPlayersAtLevel(const std::string &team, int level) const;
+    std::string findWinningTeam() const;
+    void checkVictoryCondition();
+    void endGame(const std::string &team);
 
     void updateAiCommands();
     void startNextCommand(Client &client);
