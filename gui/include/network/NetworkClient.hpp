@@ -18,11 +18,14 @@ public:
     void receive(const std::function<void(const std::string &)> &onLine);
     void drainInitialData(const std::function<void(const std::string &)> &onLine);
     bool isConnected() const { return _connected; }
+    void connect();
 
 private:
-    void handshake();
-    bool _connected = true;
-    
+     void handshake();
+
+    std::string _host;
+    int _port;
+    bool _connected = false;
     sf::TcpSocket _socket;
     std::string _buffer;
 };

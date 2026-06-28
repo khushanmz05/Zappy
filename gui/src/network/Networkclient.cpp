@@ -6,13 +6,18 @@
 #include <iostream>
 
 NetworkClient::NetworkClient(const std::string &host, int port)
+    : _host(host), _port(port), _connected(false)
 {
-    if (_socket.connect(sf::IpAddress(host), static_cast<unsigned short>(port)) != sf::Socket::Done) {
-        throw std::runtime_error("Cannot connect to " + host + ":" + std::to_string(port));
-    }
+}
+
+void NetworkClient::connect()
+{
+    if (_socket.connect(sf::IpAddress(_host), static_cast<unsigned short>(_port)) != sf::Socket::Done)
+        throw std::runtime_error("Cannot connect to " + _host + ":" + std::to_string(_port));
     _socket.setBlocking(true);
     handshake();
     _socket.setBlocking(false);
+    _connected = true;
 }
 
 void NetworkClient::handshake()
