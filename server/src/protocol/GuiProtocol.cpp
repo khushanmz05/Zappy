@@ -26,12 +26,18 @@ GuiProtocol::CommandType GuiProtocol::getCommandType(const std::string &line)
         return CommandType::Tna;
     if (command == "sgt")
         return CommandType::Sgt;
+    if (command == "sst")
+        return CommandType::Sst;
     if (command == "ppo")
         return CommandType::Ppo;
     if (command == "plv")
         return CommandType::Plv;
     if (command == "pin")
         return CommandType::Pin;
+    if (command == "jfk")
+        return CommandType::Jfk;
+    if (command == "jee")
+        return CommandType::Jee;
     return CommandType::Unknown;
 }
 
@@ -58,6 +64,21 @@ bool GuiProtocol::parseBct(const Config &config, const std::string &line,
     if (stream >> extra)
         return false;
     return x >= 0 && y >= 0 && x < config.width && y < config.height;
+}
+
+bool GuiProtocol::parseSst(const std::string &line, int &freq)
+{
+    std::istringstream stream(line);
+    std::string command;
+    std::string extra;
+
+    if (!(stream >> command >> freq))
+        return false;
+    if (command != "sst")
+        return false;
+    if (stream >> extra)
+        return false;
+    return freq > 0;
 }
 
 bool GuiProtocol::parsePlayerId(const std::string &line,
@@ -125,6 +146,11 @@ std::string GuiProtocol::makePin(const PlayerState &player)
     return response + "\n";
 }
 
+std::string GuiProtocol::makeSst(int freq)
+{
+    return "sst " + std::to_string(freq) + "\n";
+}
+
 std::string GuiProtocol::handleMsz(const Config &config)
 {
     return "msz " + std::to_string(config.width) + " "
@@ -165,6 +191,16 @@ std::string GuiProtocol::handleTna(const Config &config)
 std::string GuiProtocol::handleSgt(const Config &config)
 {
     return "sgt " + std::to_string(config.freq) + "\n";
+}
+
+std::string GuiProtocol::handleSst(Config &config, const std::string &line)
+{
+    int freq = 0;
+
+    if (!parseSst(line, freq))
+        return "sbp\n";
+    config.freq = freq;
+    return makeSst(config.freq);
 }
 
 std::string GuiProtocol::handlePpo(const std::vector<PlayerState> &players,
@@ -209,8 +245,56 @@ std::string GuiProtocol::handlePin(const std::vector<PlayerState> &players,
     return makePin(*player);
 }
 
-std::string GuiProtocol::handleCommand(const Config &config, const World &world,
-    const std::vector<PlayerState> &players, const std::string &line)
+std::string GuiProtocol::handleJfk(std::vector<PlayerState> &players,
+    const std::string &line)
+{
+    int id = 0;
+    PlayerState *player = nullptr;
+
+    if (!parsePlayerId(line, "jfk", id))
+        return "sbp\n";
+
+    for (std::vector<PlayerState>::iterator it = players.begin();
+         it != players.end(); ++it) {
+        if (it->id == id) {
+            player = &(*it);
+            break;
+        }
+         }
+
+    if (player == nullptr)
+        return "sbp\n";
+
+    player->skin = PlayerSkin::Jee;
+    return "jfk #" + std::to_string(id) + "\n";
+}
+
+std::string GuiProtocol::handleJee(std::vector<PlayerState> &players,
+    const std::string &line)
+{
+    int id = 0;
+    PlayerState *player = nullptr;
+
+    if (!parsePlayerId(line, "jee", id))
+        return "sbp\n";
+
+    for (std::vector<PlayerState>::iterator it = players.begin();
+         it != players.end(); ++it) {
+        if (it->id == id) {
+            player = &(*it);
+            break;
+        }
+         }
+
+    if (player == nullptr)
+        return "sbp\n";
+
+    player->skin = PlayerSkin::Jee;
+    return "jee #" + std::to_string(id) + "\n";
+}
+
+std::string GuiProtocol::handleCommand(Config &config, const World &world,
+                                       std::vector<PlayerState> &players, const std::string &line)
 {
     switch (getCommandType(line)) {
         case CommandType::Msz:
@@ -223,12 +307,18 @@ std::string GuiProtocol::handleCommand(const Config &config, const World &world,
             return handleTna(config);
         case CommandType::Sgt:
             return handleSgt(config);
+        case CommandType::Sst:
+            return handleSst(config, line);
         case CommandType::Ppo:
             return handlePpo(players, line);
         case CommandType::Plv:
             return handlePlv(players, line);
         case CommandType::Pin:
             return handlePin(players, line);
+        case CommandType::Jfk:
+            return handleJfk(players, line);
+        case CommandType::Jee:
+            return handleJee(players, line);
         default:
             return "suc\n";
     }

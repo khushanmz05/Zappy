@@ -11,8 +11,8 @@
 
 class GuiProtocol {
 public:
-    static std::string handleCommand(const Config &config, const World &world,
-        const std::vector<PlayerState> &players, const std::string &line);
+    static std::string handleCommand(Config &config, const World &world,
+                                     std::vector<PlayerState> &players, const std::string &line);
 
 private:
     enum class CommandType {
@@ -21,9 +21,12 @@ private:
         Mct,
         Tna,
         Sgt,
+        Sst,
         Ppo,
         Plv,
         Pin,
+        Jfk,
+        Jee,
         Unknown
     };
 
@@ -42,11 +45,17 @@ private:
         const std::string &line);
     static std::string handlePin(const std::vector<PlayerState> &players,
         const std::string &line);
+    static std::string handleSst(Config &config, const std::string &line);
+    static std::string handleJfk(std::vector<PlayerState> &players,
+        const std::string &line);
+    static std::string handleJee(std::vector<PlayerState> &players,
+        const std::string &line);
 
     static bool parseBct(const Config &config, const std::string &line,
         int &x, int &y);
     static bool parsePlayerId(const std::string &line,
         const std::string &name, int &id);
+    static bool parseSst(const std::string &line, int &freq);
     static bool isNumber(const std::string &str);
     static const PlayerState *findPlayer(
         const std::vector<PlayerState> &players, int id);
@@ -61,6 +70,7 @@ private:
     static std::string makePin(const PlayerState &player);
     static std::string makeSuc();
     static std::string makeSbp();;
+    static std::string makeSst(int freq);
 };
 
 #endif

@@ -3,6 +3,13 @@
 #include <array>
 #include <string>
 
+
+enum class PlayerSkin {
+    Default,
+    Jfk,
+    Jee
+};
+
 struct PlayerState {
     static constexpr std::size_t ResourceCount = 7;
 
@@ -13,4 +20,5 @@ struct PlayerState {
     int level = 1;
     std::string team;
     std::array<int, ResourceCount> inventory = {};
+    PlayerSkin skin = PlayerSkin::Default;
 };
