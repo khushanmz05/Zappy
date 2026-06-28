@@ -19,7 +19,6 @@
 #include "../ui/Mainmenu.hpp"
 #include "../ui/Victoryscreen.hpp"
 #include "Gamestate.hpp"
-#include "../ui/Console.hpp"
 
 
 class Game {
@@ -40,7 +39,6 @@ private:
     MainMenu _menu;
     VictoryScreen _victoryScreen;
     GameState _state;
-    Console _console;
 
     void loadMusic();
     void runMenu();

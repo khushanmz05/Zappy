@@ -20,7 +20,6 @@ Game::Game(int port, const std::string &host)
     , _menu(_window, _renderer.getFont())
     , _victoryScreen(_window, _renderer.getFont())
     , _state(GameState::Menu)
-    , _console(_window, _renderer.getFont())
 {
     _window.setFramerateLimit(60);
     loadMusic();
@@ -79,21 +78,13 @@ void Game::runGame()
             _renderer.handleClick(_window,
                 sf::Vector2i(event.mouseButton.x, event.mouseButton.y),
                 _camera.getView());
-        _console.handleEvent(event);
         _camera.handleEvent(event);
     }
-
-        if (_console.hasCommand()) {
-            const std::string cmd = _console.popCommand();
-            _networkClient.send(cmd + "\n");
-            _console.addLine(">> sent: " + cmd);
-        }
 
         std::string winner;
         _networkClient.receive([&](const std::string &line) {
             _parser.parseLine(line);
             _renderer.addDebugLine(line);
-            _console.addServerLine(line);
             if (line.substr(0, 3) == "seg") {
                 std::istringstream iss(line);
                 std::string cmd;
@@ -117,7 +108,6 @@ void Game::runGame()
         _camera.apply(_window);
         _renderer.render();
         _window.setView(_window.getDefaultView());
-        _console.render();
         _window.display();
         sf::sleep(sf::milliseconds(5));
     }
