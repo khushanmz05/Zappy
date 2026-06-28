@@ -1,4 +1,5 @@
 #include "TeamExpansionStrategy.hpp"
+#include "AiLog.hpp"
 #include "IncantationRules.hpp"
 #include <iostream>
 
@@ -74,16 +75,16 @@ bool TeamExpansionStrategy::needsAdditionalSlots() const
 bool TeamExpansionStrategy::createEggIfNeeded()
 {
     if (!needsAdditionalSlots()) {
-        std::cout << "Expansion: no additional egg needed" << std::endl;
+        aiDebugLog() << "Expansion: no additional egg needed" << std::endl;
         return true;
     }
-    std::cout << "Expansion: creating one egg" << std::endl;
+    aiDebugLog() << "Expansion: creating one egg" << std::endl;
     if (!_client.fork()) {
-        std::cout << "Expansion: Fork rejected" << std::endl;
+        aiDebugLog() << "Expansion: Fork rejected" << std::endl;
         return false;
     }
     _pendingEggs++;
-    std::cout << "Expansion: egg creation pending (" << _pendingEggs
+    aiDebugLog() << "Expansion: egg creation pending (" << _pendingEggs
         << ")" << std::endl;
     return true;
 }

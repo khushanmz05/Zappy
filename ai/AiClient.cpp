@@ -1,4 +1,5 @@
 #include "AiClient.hpp"
+#include "AiLog.hpp"
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
@@ -51,7 +52,7 @@ void AiClient::sendLine(const std::string &line)
     std::string message = line + "\n";
     std::size_t sent = 0;
 
-    std::cout << "AI -> " << line << std::endl;
+    aiDebugLog() << "AI -> " << line << std::endl;
     while (sent < message.size()) {
         ssize_t size = send(_socket, message.data() + sent,
             message.size() - sent, MSG_NOSIGNAL);
@@ -79,7 +80,7 @@ std::string AiClient::readLine()
             _receiveBuffer.erase(0, newline + 1);
             if (!line.empty() && line.back() == '\r')
                 line.pop_back();
-            std::cout << "Server -> " << line << std::endl;
+            aiDebugLog() << "Server -> " << line << std::endl;
             return line;
         }
         ssize_t size = recv(_socket, buffer, sizeof(buffer), 0);

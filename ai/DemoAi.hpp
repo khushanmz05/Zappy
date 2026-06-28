@@ -54,6 +54,7 @@ private:
     bool hasEnoughFoodToWait(int minimumFood);
     bool ensureTeamCapacity();
     bool spawnTeammate();
+    void reapSpawnedTeammates();
     void cleanupSpawnedTeammates();
     bool spawnAvailableTeammates();
     bool waitForTeamExpansion(int activePlayers, int maxAttempts);
