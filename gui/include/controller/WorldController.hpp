@@ -23,6 +23,14 @@ private:
     void handleTna(std::istringstream &iss);
     void handlePic(std::istringstream &iss);
     void handlePie(std::istringstream &iss);
+    void handleMn(std::istringstream &iss);
+    void handleEnw(std::istringstream &iss);
+    void handleEbo(std::istringstream &iss);
+    void handleEdi(std::istringstream &iss);
+    void handleSeg(std::istringstream &iss);
+    void handleSmg(std::istringstream &iss);
+    void handleSuc(std::istringstream &iss);
+    void handleSbp(std::istringstream &iss);
 
     World &_world;
 };

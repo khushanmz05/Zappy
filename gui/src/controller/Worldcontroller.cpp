@@ -20,7 +20,14 @@ void WorldController::parseLine(const std::string &line)
         {"mct", &WorldController::handleMct},
         {"tna", &WorldController::handleTna},
         {"pic", &WorldController::handlePic},
-        {"pie", &WorldController::handlePie}
+        {"pie", &WorldController::handlePie},
+        {"enw", &WorldController::handleEnw},
+        {"ebo", &WorldController::handleEbo},
+        {"edi", &WorldController::handleEdi},
+        {"seg", &WorldController::handleSeg},
+        {"smg", &WorldController::handleSmg},
+        {"suc", &WorldController::handleSuc},
+        {"sbp", &WorldController::handleSbp}
     };
     auto it = handlers.find(cmd);
 
@@ -57,6 +64,18 @@ void WorldController::handleBct(std::istringstream &iss)
 void WorldController::handleMct(std::istringstream &iss)
 {
     (void)iss;
+    if (!_world.isInitialized())
+        return;
+    for (int y = 0; y < _world.getHeight(); ++y) {
+        for (int x = 0; x < _world.getWidth(); ++x) {
+            Tile &tile = _world.getTile(x, y);
+            std::ostringstream oss;
+            oss << "bct " << x << " " << y;
+            for (int i = 0; i < 7; ++i)
+                oss << " " << tile.resources[i];
+            oss << "\n";
+        }
+    }
 }
 
 void WorldController::handleTna(std::istringstream &iss)
@@ -90,4 +109,40 @@ void WorldController::handlePie(std::istringstream &iss)
     if (iss.fail() || !_world.isInitialized())
         return;
     _world.stopIncantation(x, y);
+}
+
+void WorldController::handleEnw(std::istringstream &iss)
+{
+    return "enw #" + std::to_string(eggId) + " " + std::to_string(playerId) + " "
+        + std::to_string(x) + " " + std::to_string(y) + "\n";
+}
+
+void WorldController::handleEbo(std::istringstream &iss)
+{
+    return "ebo #" + std::to_string(eggId) + "\n";
+}
+
+void WorldController::handleEdi(std::istringstream &iss)
+{
+    return "edi #" + std::to_string(eggId) + "\n";
+}
+
+void WorldController::handleSeg(std::istringstream &iss)
+{
+    return "seg" + teamName + "\n";
+}
+
+void WorldController::handleSmg(std::istringstream &iss)
+{
+    return "smg " + message + "\n";
+}
+
+void WorldController::handleSuc(std::istringstream &iss)
+{
+    return "suc\n";
+}
+
+void WorldController::handleSbp(std::istringstream &iss)
+{
+    return "sbp\n";
 }

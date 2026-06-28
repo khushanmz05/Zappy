@@ -98,3 +98,4 @@ std::string GuiBroadcaster::makePlv(const PlayerState &player)
     return "plv #" + std::to_string(player.id) + " "
         + std::to_string(player.level) + "\n";
 }
+
