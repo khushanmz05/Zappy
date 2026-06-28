@@ -23,9 +23,6 @@ Game::Game(int port, const std::string &host)
 {
     _window.setFramerateLimit(60);
     loadMusic();
-    _networkClient.drainInitialData([this](const std::string &line) {
-        _parser.parseLine(line);
-    });
 }
 
 void Game::loadMusic()
@@ -36,7 +33,6 @@ void Game::loadMusic()
     }
     _music.setLoop(true);
     _music.setVolume(18.0f);
-    _music.play();
 }
 
 void Game::runMenu()
@@ -53,8 +49,14 @@ void Game::runMenu()
             _window.close();
         if (_menu.shouldPlay()) {
             _menu.reset();
+            _music.play();
+            _networkClient.connect();
+            _networkClient.drainInitialData([this](const std::string &line) {
+                _parser.parseLine(line);
+            });
             _state = GameState::Playing;
-        }
+            return;
+    }
 
     _menu.render();
     sf::sleep(sf::milliseconds(5));
