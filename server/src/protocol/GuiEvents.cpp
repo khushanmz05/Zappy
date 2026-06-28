@@ -47,7 +47,7 @@ std::string GuiEvents::pnw(const PlayerState &player)
         + " " + std::to_string(player.y)
         + " " + std::to_string(player.orientation)
         + " " + std::to_string(player.level)
-        + " " + player.teamName + "\n";
+        + " " + player.team + "\n";
 }
 
 std::string GuiEvents::ppo(const PlayerState &player)

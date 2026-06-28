@@ -2,6 +2,7 @@
 #include "CommandParser.hpp"
 #include "GuiBroadcaster.hpp"
 #include "GuiProtocol.hpp"
+#include "GuiEvents.hpp"
 #include "Socket.hpp"
 
 #include <algorithm>

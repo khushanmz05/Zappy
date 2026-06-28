@@ -13,8 +13,10 @@ void WorldController::parseLine(const std::string &line)
     std::string cmd;
 
     iss >> cmd;
-    const std::map<std::string,
-        void (WorldController::*)(std::istringstream &)> handlers = {
+
+    typedef void (WorldController::*Handler)(std::istringstream &);
+
+    static const std::map<std::string, Handler> handlers = {
         {"msz", &WorldController::handleMsz},
         {"bct", &WorldController::handleBct},
         {"mct", &WorldController::handleMct},
@@ -29,10 +31,10 @@ void WorldController::parseLine(const std::string &line)
         {"suc", &WorldController::handleSuc},
         {"sbp", &WorldController::handleSbp}
     };
-    auto it = handlers.find(cmd);
 
+    std::map<std::string, Handler>::const_iterator it = handlers.find(cmd);
     if (it != handlers.end())
-        (this->*it->second)(iss);
+        (this->*(it->second))(iss);
 }
 
 void WorldController::handleMsz(std::istringstream &iss)
@@ -56,7 +58,10 @@ void WorldController::handleBct(std::istringstream &iss)
         iss >> resources[i];
     if (iss.fail() || !_world.isInitialized())
         return;
+
     Tile &tile = _world.getTile(x, y);
+    tile.x = x;
+    tile.y = y;
     for (int i = 0; i < 7; ++i)
         tile.resources[i] = resources[i];
 }
@@ -64,18 +69,6 @@ void WorldController::handleBct(std::istringstream &iss)
 void WorldController::handleMct(std::istringstream &iss)
 {
     (void)iss;
-    if (!_world.isInitialized())
-        return;
-    for (int y = 0; y < _world.getHeight(); ++y) {
-        for (int x = 0; x < _world.getWidth(); ++x) {
-            Tile &tile = _world.getTile(x, y);
-            std::ostringstream oss;
-            oss << "bct " << x << " " << y;
-            for (int i = 0; i < 7; ++i)
-                oss << " " << tile.resources[i];
-            oss << "\n";
-        }
-    }
 }
 
 void WorldController::handleTna(std::istringstream &iss)
@@ -83,7 +76,7 @@ void WorldController::handleTna(std::istringstream &iss)
     std::string teamName;
 
     iss >> teamName;
-    if (!iss.fail())
+    if (!iss.fail() && !teamName.empty())
         _world.addTeam(teamName);
 }
 
@@ -96,7 +89,9 @@ void WorldController::handlePic(std::istringstream &iss)
     iss >> x >> y >> level;
     if (iss.fail() || !_world.isInitialized())
         return;
+
     _world.startIncantation(x, y);
+    (void)level;
 }
 
 void WorldController::handlePie(std::istringstream &iss)
@@ -108,42 +103,59 @@ void WorldController::handlePie(std::istringstream &iss)
     iss >> x >> y >> result;
     if (iss.fail() || !_world.isInitialized())
         return;
+
     _world.stopIncantation(x, y);
+    (void)result;
 }
 
 void WorldController::handleEnw(std::istringstream &iss)
 {
-    return "enw #" + std::to_string(eggId) + " " + std::to_string(playerId) + " "
-        + std::to_string(x) + " " + std::to_string(y) + "\n";
+    std::string eggIdStr;
+    std::string playerIdStr;
+    int x = 0;
+    int y = 0;
+
+    iss >> eggIdStr >> playerIdStr >> x >> y;
+    if (iss.fail())
+        return;
 }
 
 void WorldController::handleEbo(std::istringstream &iss)
 {
-    return "ebo #" + std::to_string(eggId) + "\n";
+    std::string eggIdStr;
+
+    iss >> eggIdStr;
+    if (iss.fail())
+        return;
 }
 
 void WorldController::handleEdi(std::istringstream &iss)
 {
-    return "edi #" + std::to_string(eggId) + "\n";
+    std::string eggIdStr;
+
+    iss >> eggIdStr;
+    if (iss.fail())
+        return;
 }
 
 void WorldController::handleSeg(std::istringstream &iss)
 {
     iss >> _winner;
-    return "seg" + &winner + "\n";
+    if (iss.fail())
+        _winner.clear();
 }
 
 void WorldController::handleSmg(std::istringstream &iss)
 {
-    return "smg " + message + "\n";
+    std::getline(iss >> std::ws, _lastServerMessage);
 }
 
 void WorldController::handleSuc(std::istringstream &iss)
 {
-    return "suc\n";
+    (void)iss;
 }
 
 void WorldController::handleSbp(std::istringstream &iss)
 {
-    return "sbp\n";
+    (void)iss;
 }

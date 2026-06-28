@@ -1,4 +1,5 @@
 #include "GuiBroadcaster.hpp"
+#include "GuiEvents.hpp"
 
 void GuiBroadcaster::send(std::vector<Client> &clients,
     const std::string &message)
