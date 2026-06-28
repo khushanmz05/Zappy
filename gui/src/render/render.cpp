@@ -403,7 +403,7 @@ void Renderer::addIncantationStart(int x, int y)
 void Renderer::addIncantationResult(int x, int y, bool success)
 {
     _effects.erase(std::remove_if(_effects.begin(), _effects.end(), [x, y](const Effect &effect)
-                                  { return effect.type == EffectType::IncantationActive && effect.x == x && effect.y == y; }),
+        { return effect.type == EffectType::IncantationActive && effect.x == x && effect.y == y; }),
                    _effects.end());
 
     Effect effect;
