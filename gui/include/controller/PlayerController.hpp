@@ -32,6 +32,8 @@ private:
     void handlePbc(std::istringstream &iss);
     void handlePex(std::istringstream &iss);
     void handlePfk(std::istringstream &iss);
+    void handleJfk(std::istringstream &iss);
+    void handleJee(std::istringstream &iss);
 
     std::map<int, Player> _players;
     std::map<std::string, sf::Color> _teamColors;

@@ -30,7 +30,9 @@ private:
     void handleSmg(std::istringstream &iss);
     void handleSuc(std::istringstream &iss);
     void handleSbp(std::istringstream &iss);
+    void handleSst(std::istringstream &iss);
 
+    int _timeUnit = 100;
     World &_world;
     std::string _winner;
     std::string _lastServerMessage;

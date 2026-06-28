@@ -98,6 +98,8 @@ private:
     sf::Clock _effectClock;
     std::optional<int> _selectedPlayerId;
     static const int MAX_DEBUG_LINES = 20;
+    sf::Texture _jfkTexture;
+    sf::Texture _jeeTexture;
 };
 
 #endif // RENDER_HPP

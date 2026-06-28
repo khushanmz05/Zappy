@@ -37,7 +37,9 @@ void PlayerController::parseLine(const std::string &line)
         {"pdi", &PlayerController::handlePdi},
         {"pbc", &PlayerController::handlePbc},
         {"pex", &PlayerController::handlePex},
-        {"pfk", &PlayerController::handlePfk}
+        {"pfk", &PlayerController::handlePfk},
+        {"jfk", &PlayerController::handleJfk},
+        {"jee", &PlayerController::handleJee}
     };
 
     const auto it = handlers.find(cmd);
@@ -216,4 +218,36 @@ void PlayerController::handlePfk(std::istringstream &iss) {
 
     const int id = std::stoi(idStr.substr(1));
     _players.erase(id);
+}
+
+void PlayerController::handleJfk(std::istringstream &iss)
+{
+    std::string idStr;
+
+    iss >> idStr;
+    if (iss.fail() || idStr.empty() || idStr[0] != '#')
+        return;
+
+    const int id = std::stoi(idStr.substr(1));
+    std::map<int, Player>::iterator it = _players.find(id);
+    if (it == _players.end())
+        return;
+
+    it->second.skin = PlayerSkin::Jfk;
+}
+
+void PlayerController::handleJee(std::istringstream &iss)
+{
+    std::string idStr;
+
+    iss >> idStr;
+    if (iss.fail() || idStr.empty() || idStr[0] != '#')
+        return;
+
+    const int id = std::stoi(idStr.substr(1));
+    std::map<int, Player>::iterator it = _players.find(id);
+    if (it == _players.end())
+        return;
+
+    it->second.skin = PlayerSkin::Jee;
 }

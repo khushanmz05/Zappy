@@ -42,6 +42,13 @@ Renderer::Renderer(sf::RenderWindow &window, const World &world, const PlayerCon
         throw std::runtime_error("Cannot load thystame texture");
     if (!_playerTexture.loadFromFile("gui/assets/kmd.png"))
         throw std::runtime_error("Cannot load player sprite texture");
+    if (!_jfkTexture.loadFromFile("gui/assets/jfk.png"))
+        throw std::runtime_error("Cannot load jfk texture");
+    if (!_jeeTexture.loadFromFile("gui/assets/jee.png"))
+        throw std::runtime_error("Cannot load jee texture");
+
+    _jfkTexture.setSmooth(true);
+    _jeeTexture.setSmooth(true);
     _playerTexture.setSmooth(true);
     _playerSpriteFrames = 1;
 
@@ -417,13 +424,34 @@ void Renderer::renderPlayerCharacter(float px, float py, const Player &player)
 
     sf::Color teamColor = const_cast<PlayerController &>(_players).getTeamColor(player.team);
 
-    sf::Sprite sprite(_playerTexture);
-    sprite.setTextureRect(sf::IntRect(0, 0, _playerTexture.getSize().x, _playerTexture.getSize().y));
-    sprite.setOrigin(_playerTexture.getSize().x / 2.f, _playerTexture.getSize().y / 2.f);
-    float scale = std::min(charSize / static_cast<float>(_playerTexture.getSize().x),
-                           charSize / static_cast<float>(_playerTexture.getSize().y));
+    const sf::Texture *texture = &_playerTexture;
+    bool tintWithTeamColor = true;
+
+    if (player.skin == PlayerSkin::Jfk) {
+        texture = &_jfkTexture;
+        tintWithTeamColor = false;
+    } else if (player.skin == PlayerSkin::Jee) {
+        texture = &_jeeTexture;
+        tintWithTeamColor = false;
+    }
+
+    sf::Sprite sprite(*texture);
+    sprite.setTextureRect(sf::IntRect(0, 0,
+        static_cast<int>(texture->getSize().x),
+        static_cast<int>(texture->getSize().y)));
+    sprite.setOrigin(texture->getSize().x / 2.f, texture->getSize().y / 2.f);
+
+    float scale = std::min(
+        charSize / static_cast<float>(texture->getSize().x),
+        charSize / static_cast<float>(texture->getSize().y));
+
     sprite.setScale(player.orientation == 2 ? -scale : scale, scale);
-    sprite.setColor(teamColor);
+
+    if (tintWithTeamColor)
+        sprite.setColor(teamColor);
+    else
+        sprite.setColor(sf::Color::White);
+
     sprite.setPosition(charX + charSize / 2.f, charY + charSize / 2.f);
     _window.draw(sprite);
 
@@ -454,6 +482,8 @@ void Renderer::renderPlayerCharacter(float px, float py, const Player &player)
         arrow.setPoint(0, sf::Vector2f(centerX, centerY + arrowSize));
         arrow.setPoint(1, sf::Vector2f(centerX + arrowSize / 2.f, centerY - arrowSize / 2.f));
         arrow.setPoint(2, sf::Vector2f(centerX - arrowSize / 2.f, centerY - arrowSize / 2.f));
+        break;
+    default:
         break;
     }
 

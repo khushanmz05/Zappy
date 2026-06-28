@@ -29,7 +29,8 @@ void WorldController::parseLine(const std::string &line)
         {"seg", &WorldController::handleSeg},
         {"smg", &WorldController::handleSmg},
         {"suc", &WorldController::handleSuc},
-        {"sbp", &WorldController::handleSbp}
+        {"sbp", &WorldController::handleSbp},
+        {"sst", &WorldController::handleSst}
     };
 
     std::map<std::string, Handler>::const_iterator it = handlers.find(cmd);
@@ -158,4 +159,13 @@ void WorldController::handleSuc(std::istringstream &iss)
 void WorldController::handleSbp(std::istringstream &iss)
 {
     (void)iss;
+}
+
+void WorldController::handleSst(std::istringstream &iss)
+{
+    int value = 0;
+
+    iss >> value;
+    if (!iss.fail())
+        _timeUnit = value;
 }
