@@ -34,6 +34,10 @@ GuiProtocol::CommandType GuiProtocol::getCommandType(const std::string &line)
         return CommandType::Plv;
     if (command == "pin")
         return CommandType::Pin;
+    if (command == "jfk")
+        return CommandType::Jfk;
+    if (command == "jee")
+        return CommandType::Jee;
     return CommandType::Unknown;
 }
 
@@ -241,10 +245,58 @@ std::string GuiProtocol::handlePin(const std::vector<PlayerState> &players,
     return makePin(*player);
 }
 
-std::string GuiProtocol::handleCommand(Config &config, const World &world,
-                                       const std::vector<PlayerState> &players, const std::string &line)
+std::string GuiProtocol::handleJfk(std::vector<PlayerState> &players,
+    const std::string &line)
 {
-    switch (getCommandType(line)) {
+    int id = 0;
+    PlayerState *player = nullptr;
+
+    if (!parsePlayerId(line, "jfk", id))
+        return "sbp\n";
+
+    for (std::vector<PlayerState>::iterator it = players.begin();
+         it != players.end(); ++it) {
+        if (it->id == id) {
+            player = &(*it);
+            break;
+        }
+         }
+
+    if (player == nullptr)
+        return "sbp\n";
+
+    player->skin = PlayerSkin::Jee;
+    return "jfk #" + std::to_string(id) + "\n";
+}
+
+std::string GuiProtocol::handleJee(std::vector<PlayerState> &players,
+    const std::string &line)
+{
+    int id = 0;
+    PlayerState *player = nullptr;
+
+    if (!parsePlayerId(line, "jee", id))
+        return "sbp\n";
+
+    for (std::vector<PlayerState>::iterator it = players.begin();
+         it != players.end(); ++it) {
+        if (it->id == id) {
+            player = &(*it);
+            break;
+        }
+         }
+
+    if (player == nullptr)
+        return "sbp\n";
+
+    player->skin = PlayerSkin::Jee;
+    return "jee #" + std::to_string(id) + "\n";
+}
+
+std::string GuiProtocol::handleCommand(const Config &config, const World &world,
+    const std::vector<PlayerState> &players, const std::string &line)
+{
+    switch (getCommandType(getCommandName(line))) {
         case CommandType::Msz:
             return handleMsz(config);
         case CommandType::Bct:
@@ -255,8 +307,6 @@ std::string GuiProtocol::handleCommand(Config &config, const World &world,
             return handleTna(config);
         case CommandType::Sgt:
             return handleSgt(config);
-        case CommandType::Sst:
-            return handleSst(config, line);
         case CommandType::Ppo:
             return handlePpo(players, line);
         case CommandType::Plv:
