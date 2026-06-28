@@ -1,6 +1,7 @@
 #include "AiClient.hpp"
 #include <cerrno>
 #include <cstring>
+#include <fcntl.h>
 #include <iostream>
 #include <netdb.h>
 #include <sstream>
@@ -34,6 +35,7 @@ void AiClient::connectToServer()
             address->ai_protocol);
         if (_socket == -1)
             continue;
+        fcntl(_socket, F_SETFD, FD_CLOEXEC);
         if (connect(_socket, address->ai_addr, address->ai_addrlen) == 0)
             break;
         close(_socket);
@@ -201,12 +203,21 @@ AiClient::ResponseType AiClient::readRegularResponse()
 {
     ResponseType type;
 
-    do {
+    while (_alive) {
         readCommandResponse(type);
-    } while (type == ResponseType::ElevationUnderway
-        || type == ResponseType::CurrentLevel
-        || type == ResponseType::Broadcast);
-    return type;
+        if (type == ResponseType::Broadcast)
+            continue;
+        if (type == ResponseType::ElevationUnderway)
+            continue;
+        if (type == ResponseType::CurrentLevel)
+            continue;
+        if (type == ResponseType::Ko && _elevationUnderway) {
+            _elevationUnderway = false;
+            continue;
+        }
+        return type;
+    }
+    return ResponseType::Dead;
 }
 
 void AiClient::connectAndHandshake()
@@ -252,15 +263,24 @@ bool AiClient::left()
 
 std::string AiClient::look()
 {
-    ResponseType type;
+    ResponseType type = ResponseType::Dead;
     std::string response;
 
     sendLine("Look");
-    do {
+    while (_alive) {
         response = readCommandResponse(type);
-    } while (type == ResponseType::ElevationUnderway
-        || type == ResponseType::CurrentLevel
-        || type == ResponseType::Broadcast);
+        if (type == ResponseType::Broadcast)
+            continue;
+        if (type == ResponseType::ElevationUnderway)
+            continue;
+        if (type == ResponseType::CurrentLevel)
+            continue;
+        if (type == ResponseType::Ok || type == ResponseType::Ko) {
+            _elevationUnderway = false;
+            continue;
+        }
+        break;
+    }
     if (type != ResponseType::Data)
         throw std::runtime_error("Look command failed");
     return response;
@@ -268,15 +288,24 @@ std::string AiClient::look()
 
 std::string AiClient::inventory()
 {
-    ResponseType type;
+    ResponseType type = ResponseType::Dead;
     std::string response;
 
     sendLine("Inventory");
-    do {
+    while (_alive) {
         response = readCommandResponse(type);
-    } while (type == ResponseType::ElevationUnderway
-        || type == ResponseType::CurrentLevel
-        || type == ResponseType::Broadcast);
+        if (type == ResponseType::Broadcast)
+            continue;
+        if (type == ResponseType::ElevationUnderway)
+            continue;
+        if (type == ResponseType::CurrentLevel)
+            continue;
+        if (type == ResponseType::Ok || type == ResponseType::Ko) {
+            _elevationUnderway = false;
+            continue;
+        }
+        break;
+    }
     if (type != ResponseType::Data)
         throw std::runtime_error("Inventory command failed");
     return response;
@@ -317,8 +346,19 @@ bool AiClient::incantation()
 
 bool AiClient::broadcast(const std::string &message)
 {
+    ResponseType type;
+
     sendLine("Broadcast " + message);
-    return readRegularResponse() == ResponseType::Ok;
+    while (_alive) {
+        type = readRegularResponse();
+        if (type == ResponseType::Ok)
+            return true;
+        if (type == ResponseType::Ko)
+            continue;
+        if (type == ResponseType::Dead)
+            return false;
+    }
+    return false;
 }
 
 int AiClient::connectNbr()
@@ -329,14 +369,22 @@ int AiClient::connectNbr()
     while (_alive) {
         std::string response = readCommandResponse(type);
 
-        if (type == ResponseType::ElevationUnderway
-            || type == ResponseType::CurrentLevel
-            || type == ResponseType::Broadcast)
+        if (type == ResponseType::Broadcast)
             continue;
+        if (type == ResponseType::ElevationUnderway)
+            continue;
+        if (type == ResponseType::CurrentLevel)
+            continue;
+        if (type == ResponseType::Ko && _elevationUnderway) {
+            _elevationUnderway = false;
+            continue;
+        }
         if (type == ResponseType::Number) {
             _availableSlots = std::stoi(response);
             return _availableSlots;
         }
+        if (type == ResponseType::Ok || type == ResponseType::Ko)
+            continue;
         if (type == ResponseType::Dead)
             return 0;
         throw std::runtime_error("Connect_nbr command failed");
