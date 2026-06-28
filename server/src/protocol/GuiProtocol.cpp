@@ -26,6 +26,8 @@ GuiProtocol::CommandType GuiProtocol::getCommandType(const std::string &line)
         return CommandType::Tna;
     if (command == "sgt")
         return CommandType::Sgt;
+    if (command == "sst")
+        return CommandType::Sst;
     if (command == "ppo")
         return CommandType::Ppo;
     if (command == "plv")
@@ -58,6 +60,21 @@ bool GuiProtocol::parseBct(const Config &config, const std::string &line,
     if (stream >> extra)
         return false;
     return x >= 0 && y >= 0 && x < config.width && y < config.height;
+}
+
+bool GuiProtocol::parseSst(const std::string &line, int &freq)
+{
+    std::istringstream stream(line);
+    std::string command;
+    std::string extra;
+
+    if (!(stream >> command >> freq))
+        return false;
+    if (command != "sst")
+        return false;
+    if (stream >> extra)
+        return false;
+    return freq > 0;
 }
 
 bool GuiProtocol::parsePlayerId(const std::string &line,
@@ -125,6 +142,11 @@ std::string GuiProtocol::makePin(const PlayerState &player)
     return response + "\n";
 }
 
+std::string GuiProtocol::makeSst(int freq)
+{
+    return "sst " + std::to_string(freq) + "\n";
+}
+
 std::string GuiProtocol::handleMsz(const Config &config)
 {
     return "msz " + std::to_string(config.width) + " "
@@ -165,6 +187,16 @@ std::string GuiProtocol::handleTna(const Config &config)
 std::string GuiProtocol::handleSgt(const Config &config)
 {
     return "sgt " + std::to_string(config.freq) + "\n";
+}
+
+std::string GuiProtocol::handleSst(Config &config, const std::string &line)
+{
+    int freq = 0;
+
+    if (!parseSst(line, freq))
+        return "sbp\n";
+    config.freq = freq;
+    return makeSst(config.freq);
 }
 
 std::string GuiProtocol::handlePpo(const std::vector<PlayerState> &players,
@@ -209,8 +241,8 @@ std::string GuiProtocol::handlePin(const std::vector<PlayerState> &players,
     return makePin(*player);
 }
 
-std::string GuiProtocol::handleCommand(const Config &config, const World &world,
-    const std::vector<PlayerState> &players, const std::string &line)
+std::string GuiProtocol::handleCommand(Config &config, const World &world,
+                                       const std::vector<PlayerState> &players, const std::string &line)
 {
     switch (getCommandType(line)) {
         case CommandType::Msz:
@@ -223,6 +255,8 @@ std::string GuiProtocol::handleCommand(const Config &config, const World &world,
             return handleTna(config);
         case CommandType::Sgt:
             return handleSgt(config);
+        case CommandType::Sst:
+            return handleSst(config, line);
         case CommandType::Ppo:
             return handlePpo(players, line);
         case CommandType::Plv:

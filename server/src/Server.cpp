@@ -210,7 +210,7 @@ void Server::handleAiCommand(Client &client, const std::string &line)
 void Server::handleGuiCommand(Client &client, const std::string &line)
 {
     client.output().append(GuiProtocol::handleCommand(_config, _world,
-        GuiBroadcaster::getPlayers(_clients), line));
+                                                      GuiBroadcaster::getPlayers(_clients), line));
 }
 
 void Server::authenticateClient(Client &client, const std::string &line)
@@ -230,7 +230,7 @@ void Server::authenticateGui(Client &client)
     client.output().append("msz " + std::to_string(_config.width) + " "
         + std::to_string(_config.height) + "\n");
     client.output().append(GuiProtocol::handleCommand(_config, _world,
-        GuiBroadcaster::getPlayers(_clients), "mct"));
+                                                      GuiBroadcaster::getPlayers(_clients), "mct"));
     for (const auto &team : _config.teams)
         client.output().append("tna " + team + "\n");
     for (const auto &player : GuiBroadcaster::getPlayers(_clients)) {
