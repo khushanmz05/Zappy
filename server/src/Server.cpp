@@ -247,10 +247,19 @@ bool Server::authenticateAi(Client &client, const std::string &line)
             client.output().append("ko\n");
             return true;
         }
+        Egg *egg = nullptr;
+        int baseSlots = _config.clientsNb - getConnectedPlayers(team);
+
+        if (baseSlots <= 0)
+            egg = claimEgg(team);
         client.setType(ClientType::Ai);
         client.setAuthenticated(true);
         client.createPlayer(_nextPlayerId, team,
             _config.width, _config.height);
+        if (egg != nullptr) {
+            client.player().x = egg->x;
+            client.player().y = egg->y;
+        }
         _foodManager.start(client);
         ++_nextPlayerId;
         GuiBroadcaster::send(_clients,
@@ -275,10 +284,33 @@ int Server::getConnectedPlayers(const std::string &team) const
     return connected;
 }
 
+int Server::getAliveEggs(const std::string &team) const
+{
+    int eggs = 0;
+
+    for (const Egg &egg : _world.getEggs()) {
+        if (egg.alive && egg.team == team)
+            eggs++;
+    }
+    return eggs;
+}
+
+Egg *Server::claimEgg(const std::string &team)
+{
+    for (Egg &egg : _world.getEggs()) {
+        if (!egg.alive || egg.team != team)
+            continue;
+        egg.alive = false;
+        return &egg;
+    }
+    return nullptr;
+}
+
 int Server::getAvailableSlots(const std::string &team) const
 {
     int available = _config.clientsNb - getConnectedPlayers(team);
 
+    available += getAliveEggs(team);
     if (available < 0)
         return 0;
     return available;
@@ -333,9 +365,14 @@ void Server::updateAiCommands()
         if (!client.isAlive() || client.getType() != ClientType::Ai
             || client.shouldCloseAfterWrite())
             continue;
+        if (client.isFrozen()) {
+            if (client.hasRunningCommand()
+                && client.runningCommand().getType() == CommandType::Incantation)
+                finishCommand(client);
+            continue;
+        }
         finishCommand(client);
-        if (!client.isFrozen())
-            startNextCommand(client);
+        startNextCommand(client);
     }
 }
 

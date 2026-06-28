@@ -2,6 +2,7 @@
 
 #include "AiClient.hpp"
 #include "TeamMessage.hpp"
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -24,6 +25,8 @@ public:
     int activeRequestLevel() const;
     int arrivedParticipantCount() const;
     int knownPlayerCount() const;
+    bool hasLowerSameLevelTeammate() const;
+    bool participantsReady() const;
 
 private:
     AiClient &_client;
@@ -35,15 +38,26 @@ private:
     int _activeRequestLevel = 0;
     bool _isCoordinator = false;
     bool _incantationStarted = false;
+    bool _participantsReady = false;
+    int _pendingZeroDirectionRequest = 0;
     std::set<int> _seenRequests;
     std::vector<std::string> _arrivedParticipants;
     std::vector<std::string> _knownTeammates;
+    std::map<std::string, int> _teammateLevels;
+    std::map<std::string, std::string> _teammateObjectives;
 
-    void rememberTeammate(const std::string &sender);
+    void rememberTeammate(const std::string &sender, int level,
+        const std::string &objective);
+    bool isCoordinatorObjective(const std::string &objective) const;
     bool hasArrivedParticipant(const std::string &sender) const;
     bool confirmArrival();
     bool currentTileHasFood(const std::string &lookResponse) const;
     int requiredParticipantCount() const;
     bool startIncantationIfReady();
+    bool senderHasPriority(const std::string &left,
+        const std::string &right) const;
+    bool shouldAcceptRequest(const TeamMessage &message) const;
+    bool shouldPreferQueuedRequest(const TeamMessage &left,
+        const TeamMessage &right) const;
     bool handleTeamMessage(const AiClient::BroadcastMessage &broadcast);
 };

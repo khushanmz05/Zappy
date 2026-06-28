@@ -4,6 +4,86 @@
 #include <iostream>
 #include <sstream>
 
+static int senderPriority(const std::string &sender)
+{
+    std::size_t position = sender.find_last_of('-');
+    std::string number;
+
+    if (position == std::string::npos || position + 1 >= sender.size())
+        return -1;
+    number = sender.substr(position + 1);
+    for (char character : number) {
+        if (character < '0' || character > '9')
+            return -1;
+    }
+    return std::stoi(number);
+}
+
+static std::vector<std::string> splitLookTiles(const std::string &lookResponse)
+{
+    std::vector<std::string> tiles;
+    std::size_t begin = lookResponse.find('[');
+    std::size_t end = lookResponse.rfind(']');
+    std::string content;
+    std::string tile;
+    std::istringstream stream;
+
+    if (begin == std::string::npos || end == std::string::npos || end <= begin)
+        return tiles;
+    content = lookResponse.substr(begin + 1, end - begin - 1);
+    stream.str(content);
+    while (std::getline(stream, tile, ',')) {
+        while (!tile.empty() && tile.front() == ' ')
+            tile.erase(tile.begin());
+        while (!tile.empty() && tile.back() == ' ')
+            tile.pop_back();
+        tiles.push_back(tile);
+    }
+    return tiles;
+}
+
+static bool tileContainsFood(const std::string &tile)
+{
+    std::istringstream stream(tile);
+    std::string resource;
+
+    while (stream >> resource) {
+        if (resource == "food")
+            return true;
+    }
+    return false;
+}
+
+static int firstVisibleFoodTile(const std::string &lookResponse)
+{
+    std::vector<std::string> tiles = splitLookTiles(lookResponse);
+
+    for (std::size_t index = 0; index < tiles.size(); index++) {
+        if (tileContainsFood(tiles[index]))
+            return static_cast<int>(index);
+    }
+    return -1;
+}
+
+static bool moveTowardLookTile(AiClient &client, int tileIndex)
+{
+    int distance = 0;
+    int rowStart = 0;
+    int offset = 0;
+
+    if (tileIndex <= 0)
+        return true;
+    while ((distance + 1) * (distance + 1) <= tileIndex)
+        distance++;
+    rowStart = distance * distance;
+    offset = tileIndex - rowStart;
+    if (offset < distance)
+        return client.left() && client.forward() && client.right();
+    if (offset > distance)
+        return client.right() && client.forward() && client.left();
+    return client.forward();
+}
+
 CoordinationState::CoordinationState(AiClient &client,
     const std::string &team, const std::string &sender)
     : _client(client)
@@ -24,8 +104,11 @@ void CoordinationState::resetIncantation()
     _activeRequestLevel = 0;
     _isCoordinator = false;
     _incantationStarted = false;
+    _participantsReady = false;
+    _pendingZeroDirectionRequest = 0;
     _coordinatorSender.clear();
     _arrivedParticipants.clear();
+    _teammateObjectives.clear();
     _objective = "idle";
 }
 
@@ -53,6 +136,7 @@ bool CoordinationState::requestIncantation(int requestId)
     _coordinatorSender = _sender;
     _isCoordinator = true;
     _incantationStarted = false;
+    _participantsReady = false;
     _objective = "gathering_for_incantation";
     _arrivedParticipants.clear();
     _arrivedParticipants.push_back(_sender);
@@ -79,8 +163,9 @@ bool CoordinationState::repeatIncantationRequest()
 bool CoordinationState::processPendingBroadcasts()
 {
     bool handled = false;
-    bool hasLatestRequest = false;
-    AiClient::BroadcastMessage latestRequest;
+    bool hasRequest = false;
+    AiClient::BroadcastMessage bestRequest;
+    TeamMessage bestMessage;
 
     while (_client.hasBroadcastMessage()) {
         AiClient::BroadcastMessage broadcast = _client.popBroadcastMessage();
@@ -89,14 +174,17 @@ bool CoordinationState::processPendingBroadcasts()
         if (parseTeamMessage(broadcast.message, message)
             && message.team == _team && message.sender != _sender
             && message.type == "incantation_request") {
-            latestRequest = broadcast;
-            hasLatestRequest = true;
+            if (!hasRequest || shouldPreferQueuedRequest(message, bestMessage)) {
+                bestRequest = broadcast;
+                bestMessage = message;
+                hasRequest = true;
+            }
             continue;
         }
         if (handleTeamMessage(broadcast))
             handled = true;
     }
-    if (hasLatestRequest && handleTeamMessage(latestRequest))
+    if (hasRequest && handleTeamMessage(bestRequest))
         handled = true;
     return handled;
 }
@@ -132,23 +220,59 @@ bool CoordinationState::moveTowardBroadcast(int direction)
 bool CoordinationState::maintainFood(int minimumFood)
 {
     std::string previousObjective = _objective;
+    int targetFood = minimumFood < 1 ? 1 : minimumFood;
+    int maxAttempts = _client.mapWidth() * _client.mapHeight() / 2;
     std::string inventory = _client.inventory();
     int food = AiClient::foodAmountFromInventory(inventory);
 
+    if (maxAttempts < 10)
+        maxAttempts = 10;
     std::cout << "Coordination: food " << food << std::endl;
-    if (food >= minimumFood)
+    if (food >= targetFood)
         return true;
     _objective = "searching_food";
     std::cout << "Coordination: food is low, searching food" << std::endl;
-    std::string look = _client.look();
-    bool success = false;
+    for (int attempt = 1; attempt <= maxAttempts && food < targetFood;
+        attempt++) {
+        std::string look = _client.look();
 
-    if (currentTileHasFood(look))
-        success = _client.take("food");
-    else
-        success = _client.forward();
+        if (!_client.isAlive()) {
+            _objective = previousObjective;
+            return false;
+        }
+        int foodTile = firstVisibleFoodTile(look);
+
+        if (foodTile == 0) {
+            if (!_client.take("food")) {
+                if (!_client.isAlive()) {
+                    _objective = previousObjective;
+                    return false;
+                }
+                continue;
+            }
+            inventory = _client.inventory();
+            food = AiClient::foodAmountFromInventory(inventory);
+            std::cout << "Coordination: food " << food << std::endl;
+            continue;
+        }
+        if (foodTile > 0) {
+            if (!moveTowardLookTile(_client, foodTile)) {
+                _objective = previousObjective;
+                return false;
+            }
+            continue;
+        }
+        if (attempt % _client.mapWidth() == 0 && !_client.right()) {
+            _objective = previousObjective;
+            return false;
+        }
+        if (!_client.forward()) {
+            _objective = previousObjective;
+            return false;
+        }
+    }
     _objective = previousObjective;
-    return success;
+    return food >= targetFood && _client.isAlive();
 }
 
 int CoordinationState::activeRequestId() const
@@ -171,12 +295,77 @@ int CoordinationState::knownPlayerCount() const
     return static_cast<int>(_knownTeammates.size()) + 1;
 }
 
-void CoordinationState::rememberTeammate(const std::string &sender)
+bool CoordinationState::participantsReady() const
+{
+    return _participantsReady;
+}
+
+bool CoordinationState::senderHasPriority(const std::string &left,
+    const std::string &right) const
+{
+    int leftPriority = senderPriority(left);
+    int rightPriority = senderPriority(right);
+
+    if (leftPriority >= 0 && rightPriority >= 0)
+        return leftPriority < rightPriority;
+    return left < right;
+}
+
+bool CoordinationState::shouldAcceptRequest(
+    const TeamMessage &message) const
+{
+    if (_activeRequestId == 0 || _coordinatorSender.empty())
+        return true;
+    if (message.requestId == _activeRequestId)
+        return true;
+    if (message.sender == _coordinatorSender)
+        return true;
+    return senderHasPriority(message.sender, _coordinatorSender);
+}
+
+bool CoordinationState::shouldPreferQueuedRequest(
+    const TeamMessage &left, const TeamMessage &right) const
+{
+    if (left.sender == right.sender)
+        return true;
+    return senderHasPriority(left.sender, right.sender);
+}
+
+
+bool CoordinationState::isCoordinatorObjective(
+    const std::string &objective) const
+{
+    return objective == "requesting_incantation"
+        || objective == "gathering_for_incantation"
+        || objective == "participants_ready";
+}
+
+bool CoordinationState::hasLowerSameLevelTeammate() const
+{
+    int level = _client.currentLevel();
+
+    for (const auto &entry : _teammateLevels) {
+        auto objective = _teammateObjectives.find(entry.first);
+
+        if (entry.second != level || !senderHasPriority(entry.first, _sender))
+            continue;
+        if (objective != _teammateObjectives.end()
+            && isCoordinatorObjective(objective->second))
+            return true;
+    }
+    return false;
+}
+
+void CoordinationState::rememberTeammate(const std::string &sender, int level,
+    const std::string &objective)
 {
     if (std::find(_knownTeammates.begin(), _knownTeammates.end(), sender)
-        != _knownTeammates.end())
-        return;
-    _knownTeammates.push_back(sender);
+        == _knownTeammates.end())
+        _knownTeammates.push_back(sender);
+    if (level > 0)
+        _teammateLevels[sender] = level;
+    if (!objective.empty())
+        _teammateObjectives[sender] = objective;
 }
 
 bool CoordinationState::hasArrivedParticipant(
@@ -242,23 +431,10 @@ bool CoordinationState::startIncantationIfReady()
             << std::endl;
         return true;
     }
-    _incantationStarted = true;
-    _objective = "starting_incantation";
-    std::cout << "Coordination: enough participants, starting incantation"
+    _participantsReady = true;
+    _objective = "participants_ready";
+    std::cout << "Coordination: enough participants, ready to start"
         << std::endl;
-    if (!_client.incantation()) {
-        _objective = "incantation_failed";
-        _activeRequestId = 0;
-        _activeRequestLevel = 0;
-        _isCoordinator = false;
-        return false;
-    }
-    _objective = "incantation_complete";
-    _activeRequestId = 0;
-    _activeRequestLevel = 0;
-    _isCoordinator = false;
-    std::cout << "Coordination: incantation succeeded, level "
-        << _client.currentLevel() << std::endl;
     return true;
 }
 
@@ -273,16 +449,18 @@ bool CoordinationState::handleTeamMessage(
         return false;
     if (message.sender == _sender)
         return false;
-    rememberTeammate(message.sender);
     if (message.type == "incantation_request") {
-        if (message.level < _client.currentLevel())
+        rememberTeammate(message.sender, message.level,
+            "gathering_for_incantation");
+        if (message.level != _client.currentLevel())
             return false;
-        if (_isCoordinator && _activeRequestId > 0) {
-            if (_sender < message.sender) {
-                std::cout << "Coordination: keeping own request "
-                    << _activeRequestId << std::endl;
-                return false;
-            }
+        if (!shouldAcceptRequest(message)) {
+            std::cout << "Coordination: ignoring lower priority request "
+                << message.requestId << " from " << message.sender << std::endl;
+            return false;
+        }
+        if (_isCoordinator && _activeRequestId > 0
+            && message.requestId != _activeRequestId) {
             std::cout << "Coordination: yielding to request "
                 << message.requestId << " from " << message.sender << std::endl;
             _arrivedParticipants.clear();
@@ -290,6 +468,11 @@ bool CoordinationState::handleTeamMessage(
         if (_objective == "waiting_for_incantation"
             && message.requestId == _activeRequestId)
             return false;
+        if (AiClient::foodAmountFromInventory(_client.inventory()) < 5) {
+            std::cout << "Coordination: ignoring request "
+                << message.requestId << " until food is safe" << std::endl;
+            return false;
+        }
         _seenRequests.insert(message.requestId);
         _activeRequestId = message.requestId;
         _activeRequestLevel = message.level;
@@ -300,21 +483,27 @@ bool CoordinationState::handleTeamMessage(
         std::cout << "Coordination: request " << message.requestId
             << " from " << message.sender << " direction "
             << broadcast.direction << std::endl;
+        if (broadcast.direction == 0) {
+            _pendingZeroDirectionRequest = message.requestId;
+            return confirmArrival();
+        }
+        _pendingZeroDirectionRequest = 0;
         if (!maintainFood(5))
             return false;
         if (!moveTowardBroadcast(broadcast.direction))
             return false;
-        if (broadcast.direction == 0)
-            return confirmArrival();
         return true;
     }
     if (message.type == "status") {
+        rememberTeammate(message.sender, message.level, message.objective);
         std::cout << "Coordination: teammate " << message.sender
             << " level " << message.level << " objective "
             << message.objective << std::endl;
-        return true;
+        return false;
     }
     if (message.type == "arrived") {
+        rememberTeammate(message.sender, message.level,
+            "waiting_for_incantation");
         if (!_isCoordinator)
             return false;
         if (message.requestId != _activeRequestId)
