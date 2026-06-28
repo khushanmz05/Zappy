@@ -10,6 +10,7 @@
 #include "World.hpp"
 
 #include <poll.h>
+#include <chrono>
 #include <string>
 #include <vector>
 
@@ -32,6 +33,7 @@ private:
     FoodManager _foodManager;
     bool _gameEnded;
     std::string _winningTeam;
+    std::chrono::steady_clock::time_point _gameEndTime;
 
     void buildPollFds();
     void handlePollEvents();
@@ -57,12 +59,15 @@ private:
     std::string findWinningTeam() const;
     void checkVictoryCondition();
     void endGame(const std::string &team);
+    bool victoryDelayExpired() const;
+    void closeClientsAfterVictoryDelay();
 
     void updateAiCommands();
     void startNextCommand(Client &client);
     void finishCommand(Client &client);
     int getCommandDuration(CommandType type) const;
     int getPollTimeout() const;
+    int getVictoryPollTimeout() const;
 };
 
 #endif

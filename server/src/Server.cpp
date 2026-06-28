@@ -58,6 +58,8 @@ void Server::run()
             throw std::runtime_error("poll failed");
         }
         handlePollEvents();
+        if (_gameEnded)
+            closeClientsAfterVictoryDelay();
         if (_gameEnded && _clients.empty())
             return;
         if (!_gameEnded) {
@@ -127,7 +129,8 @@ void Server::acceptClient()
     _clients.back().output().append("WELCOME\n");
     if (_gameEnded) {
         _clients.back().output().append(GuiEvents::seg(_winningTeam));
-        _clients.back().markForClose();
+        if (victoryDelayExpired())
+            _clients.back().markForClose();
     }
 }
 
@@ -200,7 +203,8 @@ void Server::handleLine(Client &client, const std::string &line)
 {
     if (_gameEnded) {
         client.output().append(GuiEvents::seg(_winningTeam));
-        client.markForClose();
+        if (victoryDelayExpired())
+            client.markForClose();
         return;
     }
     if (!client.isAuthenticated()) {
@@ -228,16 +232,6 @@ void Server::handleAiCommand(Client &client, const std::string &line)
 
 void Server::handleGuiCommand(Client &client, const std::string &line)
 {
-    if (line.rfind("jee", 0) == 0 || line.rfind("jfk", 0) == 0) {
-        // parse #id
-        // find real player in _clients
-        // set player().skin
-        // send/broadcast "jee #id\n" or "jfk #id\n"
-        return;
-    }
-
-    std::vector<PlayerState> players = GuiBroadcaster::getPlayers(_clients);
-
     client.output().append(GuiProtocol::handleCommand(_config, _world,
         GuiBroadcaster::getPlayers(_clients), line));
 }
@@ -377,12 +371,12 @@ void Server::endGame(const std::string &team)
         return;
     _gameEnded = true;
     _winningTeam = team;
+    _gameEndTime = std::chrono::steady_clock::now();
     for (auto &client : _clients) {
         if (!client.isAlive())
             continue;
         client.clearRunningCommand();
         client.output().append(message);
-        client.markForClose();
     }
 }
 
@@ -395,6 +389,31 @@ void Server::checkVictoryCondition()
     team = findWinningTeam();
     if (!team.empty())
         endGame(team);
+}
+
+bool Server::victoryDelayExpired() const
+{
+    auto now = std::chrono::steady_clock::now();
+    auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+        now - _gameEndTime).count();
+
+    return elapsed >= GameRules::VictoryScreenDurationMs;
+}
+
+void Server::closeClientsAfterVictoryDelay()
+{
+    if (!_gameEnded || !victoryDelayExpired())
+        return;
+    for (std::size_t i = 0; i < _clients.size(); ++i) {
+        if (!_clients[i].isAlive())
+            continue;
+        if (!_clients[i].output().empty()) {
+            _clients[i].markForClose();
+            continue;
+        }
+        closeClient(i);
+    }
+    removeDeadClients();
 }
 
 int Server::getCommandDuration(CommandType type) const
@@ -460,9 +479,24 @@ void Server::updateAiCommands()
     }
 }
 
+int Server::getVictoryPollTimeout() const
+{
+    auto now = std::chrono::steady_clock::now();
+    auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+        now - _gameEndTime).count();
+    long long remaining = GameRules::VictoryScreenDurationMs - elapsed;
+
+    if (remaining < 0)
+        remaining = 0;
+    return static_cast<int>(remaining);
+}
+
 int Server::getPollTimeout() const
 {
     long long timeout = _resourceManager.timeUntilUpdate();
+
+    if (_gameEnded)
+        return getVictoryPollTimeout();
     long long foodTimeout = _foodManager.timeUntilUpdate();
     auto now = std::chrono::steady_clock::now();
 
