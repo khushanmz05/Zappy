@@ -130,7 +130,7 @@ void WorldController::handleEdi(std::istringstream &iss)
 void WorldController::handleSeg(std::istringstream &iss)
 {
     iss >> _winner;
-    return "seg" + _winner + "\n";
+    return "seg" + &winner + "\n";
 }
 
 void WorldController::handleSmg(std::istringstream &iss)
