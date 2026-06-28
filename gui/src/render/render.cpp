@@ -85,7 +85,6 @@ void Renderer::render()
         renderHUD();
     renderDebugButton();
     renderPlayerPanel();
-    _window.display();
 }
 
 void Renderer::renderDebugPanel()

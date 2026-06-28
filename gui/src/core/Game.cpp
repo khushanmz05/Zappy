@@ -65,19 +65,21 @@ void Game::runGame()
 {
     bool wasConnected = true;
 
-    while (_window.isOpen() && _state == GameState::Playing) {
-        sf::Event event;
-        while (_window.pollEvent(event)) {
-            if (event.type == sf::Event::Closed)
-                _window.close();
-           
-            if (event.type == sf::Event::MouseButtonPressed &&
-                event.mouseButton.button == sf::Mouse::Left)
-                _renderer.handleClick(_window,
-                    sf::Vector2i(event.mouseButton.x, event.mouseButton.y),
-                    _camera.getView());
-            _camera.handleEvent(event);
-        }
+        while (_window.isOpen() && _state == GameState::Playing) {
+            sf::Event event;
+            while (_window.pollEvent(event)) {
+        if (event.type == sf::Event::Closed)
+            _window.close();
+        if (event.type == sf::Event::KeyPressed &&
+            event.key.code == sf::Keyboard::Tab)
+            _renderer.toggleDebugPanel();
+        if (event.type == sf::Event::MouseButtonPressed &&
+            event.mouseButton.button == sf::Mouse::Left)
+            _renderer.handleClick(_window,
+                sf::Vector2i(event.mouseButton.x, event.mouseButton.y),
+                _camera.getView());
+        _camera.handleEvent(event);
+    }
 
         std::string winner;
         _networkClient.receive([&](const std::string &line) {
@@ -105,6 +107,8 @@ void Game::runGame()
         _camera.update();
         _camera.apply(_window);
         _renderer.render();
+        _window.setView(_window.getDefaultView());
+        _window.display();
         sf::sleep(sf::milliseconds(5));
     }
 }
@@ -140,7 +144,6 @@ void Game::runVictory(const std::string &winner)
 
 void Game::run()
 {
-    bool wasConnected = true;
 
     while (_window.isOpen()) {
         switch (_state) {
@@ -154,34 +157,5 @@ void Game::run()
                 runVictory("");
                 break;
         }
-        sf::Event event;
-        while (_window.pollEvent(event)) {
-            if (event.type == sf::Event::Closed)
-                _window.close();
-            if (event.type == sf::Event::MouseButtonPressed &&
-                event.mouseButton.button == sf::Mouse::Left) {
-                _renderer.handleClick(_window, sf::Vector2i(event.mouseButton.x, event.mouseButton.y), _camera.getView());
-            }
-            if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Tab) {
-                _renderer.toggleDebugPanel();
-            }
-            _camera.handleEvent(event);
-        }
-
-        _networkClient.receive([this](const std::string &line) {
-            _parser.parseLine(line);
-            _renderer.addDebugLine(line);
-        });
-
-        if (wasConnected && !_networkClient.isConnected()) {
-            wasConnected = false;
-            _renderer.setConnected(false);
-            _renderer.addDebugLine(">> SERVER DISCONNECTED");
-        }
-
-        _camera.update();
-        _camera.apply(_window);
-        _renderer.render();
-        sf::sleep(sf::milliseconds(5));
     }
 }

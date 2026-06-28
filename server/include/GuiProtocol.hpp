@@ -4,6 +4,7 @@
 #include "Config.hpp"
 #include "PlayerState.hpp"
 #include "World.hpp"
+#include "Client.hpp"
 
 #include <string>
 #include <vector>
@@ -26,7 +27,7 @@ private:
         Unknown
     };
 
-    static CommandType getCommandType(const std::string &line);
+    static CommandType getCommandType(const std::string &commandName);
     static std::string getCommandName(const std::string &line);
 
     static std::string handleMsz(const Config &config);
@@ -50,10 +51,16 @@ private:
     static const PlayerState *findPlayer(
         const std::vector<PlayerState> &players, int id);
 
+    static std::string makeMsz(const Config &config);
     static std::string makeBct(const World &world, int x, int y);
+    static std::string makeMct(const World &world);
+    static std::string makeTna(const Config &config);
+    static std::string makeSgt(const Config &config);
     static std::string makePpo(const PlayerState &player);
     static std::string makePlv(const PlayerState &player);
     static std::string makePin(const PlayerState &player);
+    static std::string makeSuc();
+    static std::string makeSbp();;
 };
 
 #endif

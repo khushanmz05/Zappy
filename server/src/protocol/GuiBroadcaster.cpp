@@ -1,4 +1,5 @@
 #include "GuiBroadcaster.hpp"
+#include "GuiEvents.hpp"
 
 void GuiBroadcaster::send(std::vector<Client> &clients,
     const std::string &message)
@@ -98,3 +99,4 @@ std::string GuiBroadcaster::makePlv(const PlayerState &player)
     return "plv #" + std::to_string(player.id) + " "
         + std::to_string(player.level) + "\n";
 }
+

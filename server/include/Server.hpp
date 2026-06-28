@@ -47,6 +47,8 @@ private:
     void authenticateGui(Client &client);
     bool authenticateAi(Client &client, const std::string &line);
     int getConnectedPlayers(const std::string &team) const;
+    int getAliveEggs(const std::string &team) const;
+    Egg *claimEgg(const std::string &team);
     int getAvailableSlots(const std::string &team) const;
 
     void updateAiCommands();
