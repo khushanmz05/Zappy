@@ -7,7 +7,7 @@ g++ -std=c++17 -Wall -Wextra -Werror \
     -Iserver/include -Icommon/include \
     tests/test_gui_protocol.cpp \
     server/src/protocol/GuiProtocol.cpp \
-    server/src/World.cpp \
+    common/src/World.cpp \
     -o "$BIN" || exit 84
 
 "$BIN"

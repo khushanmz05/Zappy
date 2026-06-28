@@ -1,4 +1,5 @@
 #include "SurvivalAi.hpp"
+#include "AiLog.hpp"
 #include <chrono>
 #include <exception>
 #include <iostream>
@@ -34,20 +35,20 @@ void SurvivalAi::printVisibleResource(int resourceType, bool visible) const
     switch (resourceType)
     {
     case 1:
-        std::cout << "Visible food: ";
+        aiDebugLog() << "Visible food: ";
         break;
     case 2:
-        std::cout << "Visible linemate: ";
+        aiDebugLog() << "Visible linemate: ";
         break;
     default:
-        std::cout << "Undefined resource: ";
+        aiDebugLog() << "Undefined resource: ";
         break;
     }   
 
     if (visible)
-        std::cout << "yes" << std::endl;
+        aiDebugLog() << "yes" << std::endl;
     else
-        std::cout << "no" << std::endl;
+        aiDebugLog() << "no" << std::endl;
 }
 
 bool SurvivalAi::inspectSurroundings()
@@ -59,17 +60,17 @@ bool SurvivalAi::inspectSurroundings()
 
     if (!_client.isAlive())
         return false;
-    std::cout << "Inventory: " << inventory << std::endl;
-    std::cout << "Food: "
+    aiDebugLog() << "Inventory: " << inventory << std::endl;
+    aiDebugLog() << "Food: "
         << AiClient::foodAmountFromInventory(inventory) << std::endl;
     look = _client.look();
     if (!_client.isAlive())
         return false;
     visibleFood = hasVisibleResource(look, "food");
     visibleLinemate = hasVisibleResource(look, "linemate");
-    std::cout << "Look: " << look << std::endl;
+    aiDebugLog() << "Look: " << look << std::endl;
     printVisibleResource(1, visibleFood);
-    std::cout << "Objective: Searching linemate" << std::endl;
+    aiDebugLog() << "Objective: Searching linemate" << std::endl;
     printVisibleResource(2, visibleLinemate);
     return visibleFood;
 }
@@ -80,13 +81,13 @@ bool SurvivalAi::searchLinemate(int maxAttempts)
         std::string look;
         bool visibleLinemate = false;
 
-        std::cout << "Objective: Searching linemate (attempt " << attempt
+        aiDebugLog() << "Objective: Searching linemate (attempt " << attempt
             << "/" << maxAttempts << ")" << std::endl;
         look = _client.look();
         if (!_client.isAlive())
             return false;
         visibleLinemate = hasVisibleResource(look, "linemate");
-        std::cout << "Look: " << look << std::endl;
+        aiDebugLog() << "Look: " << look << std::endl;
         printVisibleResource(2, visibleLinemate);
         if (visibleLinemate)
             return true;
@@ -102,10 +103,10 @@ void SurvivalAi::searchStep(int attempt)
 
     if (attempt % 2 == 1) {
         success = _client.right();
-        std::cout << "Search Right: " << commandStatus(success) << std::endl;
+        aiDebugLog() << "Search Right: " << commandStatus(success) << std::endl;
     } else {
         success = _client.forward();
-        std::cout << "Search Forward: " << commandStatus(success)
+        aiDebugLog() << "Search Forward: " << commandStatus(success)
             << std::endl;
     }
 }
@@ -114,9 +115,9 @@ void SurvivalAi::moveTowardLinemate()
 {
     bool success = false;
 
-    std::cout << "Objective: Moving toward linemate" << std::endl;
+    aiDebugLog() << "Objective: Moving toward linemate" << std::endl;
     success = _client.forward();
-    std::cout << "Linemate Forward: " << commandStatus(success) << std::endl;
+    aiDebugLog() << "Linemate Forward: " << commandStatus(success) << std::endl;
 }
 
 SurvivalAi::MoveCommand SurvivalAi::randomMove()
@@ -138,13 +139,13 @@ void SurvivalAi::move(bool visibleFood)
 
     if (command == MoveCommand::Forward) {
         success = _client.forward();
-        std::cout << "Forward: " << commandStatus(success) << std::endl;
+        aiDebugLog() << "Forward: " << commandStatus(success) << std::endl;
     } else if (command == MoveCommand::Left) {
         success = _client.left();
-        std::cout << "Left: " << commandStatus(success) << std::endl;
+        aiDebugLog() << "Left: " << commandStatus(success) << std::endl;
     } else {
         success = _client.right();
-        std::cout << "Right: " << commandStatus(success) << std::endl;
+        aiDebugLog() << "Right: " << commandStatus(success) << std::endl;
     }
 }
 
@@ -157,7 +158,7 @@ void SurvivalAi::run()
             if (!_client.isAlive())
                 return;
             if (!searchLinemate(5)) {
-                std::cout << "Objective failed: linemate not found" << std::endl;
+                aiDebugLog() << "Objective failed: linemate not found" << std::endl;
                 return;
             }
             moveTowardLinemate();
@@ -166,10 +167,10 @@ void SurvivalAi::run()
             move(visibleFood);
         } catch (const std::exception &error) {
             if (!_client.isAlive()) {
-                std::cerr << "zappy_ai: stopping AI: " << error.what() << std::endl;
+                aiDebugLog() << "zappy_ai: stopping AI: " << error.what() << std::endl;
                 return;
             }
-            std::cerr << "zappy_ai: ignored unexpected response: "
+            aiDebugLog() << "zappy_ai: ignored unexpected response: "
                 << error.what() << std::endl;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(100));

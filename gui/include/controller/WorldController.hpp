@@ -14,6 +14,7 @@ class WorldController {
 public:
     explicit WorldController(World &world) : _world(world) {}
 
+    const std::string &getWinner() const { return _winner; }
     void parseLine(const std::string &line);
 
 private:
@@ -31,6 +32,7 @@ private:
     void handleSmg(std::istringstream &iss);
     void handleSuc(std::istringstream &iss);
     void handleSbp(std::istringstream &iss);
+    std::string _winner;
 
     World &_world;
 };
