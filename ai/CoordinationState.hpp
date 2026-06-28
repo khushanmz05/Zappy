@@ -25,6 +25,7 @@ public:
     int activeRequestLevel() const;
     int arrivedParticipantCount() const;
     int knownPlayerCount() const;
+    int knownPlayerCountAtLevel(int level) const;
     bool hasLowerSameLevelTeammate() const;
     bool participantsReady() const;
 

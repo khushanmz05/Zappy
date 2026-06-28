@@ -1,4 +1,5 @@
 #include "DemoAi.hpp"
+#include "AiLog.hpp"
 #include "IncantationRules.hpp"
 
 #include <cstdlib>
@@ -26,9 +27,9 @@ DemoAi::DemoAi(AiClient &client, const Args &args,
 bool DemoAi::fail(const std::string &message) const
 {
     if (!_client.isAlive())
-        std::cout << "Objective failed: AI is dead" << std::endl;
+        aiDebugLog() << "Objective failed: AI is dead" << std::endl;
     else
-        std::cout << "Objective failed: " << message << std::endl;
+        aiDebugLog() << "Objective failed: " << message << std::endl;
     return false;
 }
 
@@ -144,27 +145,27 @@ bool DemoAi::searchMove(int attempt)
 
 bool DemoAi::takeFoodIfVisible(const std::string &tile)
 {
-    int food = 0;
+    int availableFood = tileResourceCount(tile, "food");
 
-    if (!tileHasResource(tile, "food"))
-        return true;
-    food = AiClient::foodAmountFromInventory(_client.inventory());
-    return takeFoodFromTile(tile, food + tileResourceCount(tile, "food"), food);
+    while (availableFood > 0) {
+        aiDebugLog() << "Objective: Taking visible food for safety" << std::endl;
+        if (!_client.take("food"))
+            return _client.isAlive();
+        availableFood--;
+    }
+    return _client.isAlive();
 }
 
 bool DemoAi::takeFoodFromTile(const std::string &tile, int targetFood, int &food)
 {
     int availableFood = tileResourceCount(tile, "food");
-    std::string inventory;
 
     while (availableFood > 0 && food < targetFood) {
-        std::cout << "Objective: Taking visible food for safety" << std::endl;
+        aiDebugLog() << "Objective: Taking visible food for safety" << std::endl;
         if (!_client.take("food"))
             return _client.isAlive();
-        inventory = _client.inventory();
-        food = resourceAmountFromInventory(inventory, "food");
-        std::cout << "Inventory: " << inventory << std::endl;
-        std::cout << "Food: " << food << std::endl;
+        food++;
+        aiDebugLog() << "Food: " << food << std::endl;
         availableFood--;
     }
     return _client.isAlive();
@@ -185,23 +186,23 @@ bool DemoAi::moveTowardTile(int tileIndex)
     offset = tileIndex - rowStart;
     lateral = offset - distance;
     if (lateral < 0) {
-        if (!_client.left())
+        if (!_client.right())
             return false;
         for (int step = 0; step < -lateral; step++) {
             if (!_client.forward())
                 return false;
         }
-        if (!_client.right())
+        if (!_client.left())
             return false;
     }
     if (lateral > 0) {
-        if (!_client.right())
+        if (!_client.left())
             return false;
         for (int step = 0; step < lateral; step++) {
             if (!_client.forward())
                 return false;
         }
-        if (!_client.left())
+        if (!_client.right())
             return false;
     }
     for (int step = 0; step < distance; step++) {
@@ -215,7 +216,7 @@ bool DemoAi::searchAndTakeFood(int minimumFood, int maxAttempts)
     int startLevel = _client.currentLevel();
     std::string inventory = _client.inventory();
     int food = resourceAmountFromInventory(inventory, "food");
-    int acceptableFood = minimumFood > 8 ? 8 : minimumFood;
+    int acceptableFood = minimumFood;
 
     if (food >= acceptableFood)
         return true;
@@ -225,20 +226,24 @@ bool DemoAi::searchAndTakeFood(int minimumFood, int maxAttempts)
         std::string tile = currentTile(look);
         int foodTile = firstTileWithResource(look, "food");
 
-        std::cout << "Objective: Searching food (attempt " << attempt
+        aiDebugLog() << "Objective: Searching food (attempt " << attempt
             << "/" << maxAttempts << ")" << std::endl;
-        std::cout << "Look: " << look << std::endl;
+        aiDebugLog() << "Look: " << look << std::endl;
         if (!_client.isAlive() || _client.currentLevel() != startLevel)
             return _client.isAlive();
         if (processCoordination()) {
             if (!_client.isAlive() || _client.currentLevel() != startLevel)
                 return _client.isAlive();
-            inventory = _client.inventory();
-            food = resourceAmountFromInventory(inventory, "food");
-            if (hasActiveCurrentLevelRequest() && food >= 5)
+            if (hasActiveCurrentLevelRequest() && food >= 10)
                 return true;
             if (food >= acceptableFood)
                 return true;
+        }
+        if (attempt % 8 == 0) {
+            inventory = _client.inventory();
+            food = resourceAmountFromInventory(inventory, "food");
+            aiDebugLog() << "Inventory: " << inventory << std::endl;
+            aiDebugLog() << "Food: " << food << std::endl;
         }
         if (foodTile == 0) {
             if (!takeFoodFromTile(tile, acceptableFood, food))
@@ -255,7 +260,7 @@ bool DemoAi::searchAndTakeFood(int minimumFood, int maxAttempts)
     }
     if (food >= acceptableFood)
         return true;
-    std::cout << "Objective: food search ended below safe buffer, "
+    aiDebugLog() << "Objective: food search ended below safe buffer, "
         << "continuing replanning" << std::endl;
     return _client.isAlive() && food > 0;
 }
@@ -268,9 +273,9 @@ bool DemoAi::searchResource(const std::string &resource, int maxAttempts)
         std::string look = _client.look();
         std::string tile = currentTile(look);
 
-        std::cout << "Objective: Searching " << resource << " (attempt "
+        aiDebugLog() << "Objective: Searching " << resource << " (attempt "
             << attempt << "/" << maxAttempts << ")" << std::endl;
-        std::cout << "Look: " << look << std::endl;
+        aiDebugLog() << "Look: " << look << std::endl;
         if (!_client.isAlive() || _client.currentLevel() != startLevel)
             return _client.isAlive();
         if (resource != "food" && !takeFoodIfVisible(tile))
@@ -278,11 +283,11 @@ bool DemoAi::searchResource(const std::string &resource, int maxAttempts)
         if (tileHasResource(tile, resource))
             return true;
         if (resource != "food") {
-            int food = AiClient::foodAmountFromInventory(_client.inventory());
             int resourceTile = firstTileWithResource(look, resource);
 
-            if (food < 6) {
-                if (!searchAndTakeFood(8, maxAttempts))
+            if (attempt % 6 == 0
+                && AiClient::foodAmountFromInventory(_client.inventory()) < 10) {
+                if (!searchAndTakeFood(16, maxAttempts))
                     return false;
                 if (hasActiveCurrentLevelRequest())
                     return true;
@@ -310,11 +315,11 @@ bool DemoAi::ensureFood()
 {
     std::string inventory = _client.inventory();
     int food = resourceAmountFromInventory(inventory, "food");
-    const int minimumFood = 8;
+    const int minimumFood = 20;
     int attempts = _client.mapWidth() * _client.mapHeight();
 
-    std::cout << "Inventory: " << inventory << std::endl;
-    std::cout << "Food: " << food << std::endl;
+    aiDebugLog() << "Inventory: " << inventory << std::endl;
+    aiDebugLog() << "Food: " << food << std::endl;
     if (!processCoordination())
         return false;
     if (food >= minimumFood)
@@ -322,7 +327,7 @@ bool DemoAi::ensureFood()
     if (!searchAndTakeFood(minimumFood, attempts)) {
         if (!_client.isAlive())
             return false;
-        std::cout << "Objective: food not found yet, replanning"
+        aiDebugLog() << "Objective: food not found yet, replanning"
             << std::endl;
         return true;
     }
@@ -336,10 +341,10 @@ bool DemoAi::hasEnoughFoodToWait(int minimumFood)
     std::string inventory = _client.inventory();
     int food = resourceAmountFromInventory(inventory, "food");
 
-    std::cout << "Inventory: " << inventory << std::endl;
-    std::cout << "Food: " << food << std::endl;
+    aiDebugLog() << "Inventory: " << inventory << std::endl;
+    aiDebugLog() << "Food: " << food << std::endl;
     if (food < minimumFood) {
-        std::cout << "Coordination: food too low to wait without moving"
+        aiDebugLog() << "Coordination: food too low to wait without moving"
             << std::endl;
         return false;
     }
@@ -348,20 +353,21 @@ bool DemoAi::hasEnoughFoodToWait(int minimumFood)
 
 bool DemoAi::ensureTeamCapacity()
 {
+    reapSpawnedTeammates();
     int activePlayers = estimatedActivePlayers();
 
     _coordination.setObjective("checking_team_capacity");
-    std::cout << "Objective: Checking team capacity" << std::endl;
+    aiDebugLog() << "Objective: Checking team capacity" << std::endl;
     if (!_expansion.refreshCapacity(activePlayers))
         return false;
-    std::cout << "Expansion: active " << _expansion.activePlayers()
+    aiDebugLog() << "Expansion: active " << _expansion.activePlayers()
         << ", required " << _expansion.requiredPlayers()
         << ", slots " << _expansion.availableSlots()
         << ", pending eggs " << _expansion.pendingEggs() << std::endl;
     if (_expansion.activePlayers() >= _expansion.requiredPlayers())
         return true;
     if (!_canSpawnTeammates) {
-        std::cout << "Expansion: teammate process does not create new AI" << std::endl;
+        aiDebugLog() << "Expansion: teammate process does not create new AI" << std::endl;
         return true;
     }
     if (!spawnAvailableTeammates())
@@ -379,7 +385,7 @@ bool DemoAi::spawnTeammate()
     pid_t pid = fork();
 
     if (pid < 0) {
-        std::cout << "Expansion: failed to start teammate" << std::endl;
+        aiDebugLog() << "Expansion: failed to start teammate" << std::endl;
         return false;
     }
     if (pid == 0) {
@@ -387,17 +393,38 @@ bool DemoAi::spawnTeammate()
         execl(_executablePath.c_str(), _executablePath.c_str(),
             "-p", port.c_str(), "-n", _args.name.c_str(),
             "-h", _args.host.c_str(), nullptr);
-        std::cerr << "Expansion: failed to launch teammate" << std::endl;
+        aiDebugLog() << "Expansion: failed to launch teammate" << std::endl;
         std::_Exit(84);
     }
     _spawnedPlayers++;
     _spawnedPids.push_back(pid);
-    std::cout << "Expansion: started teammate process " << pid << std::endl;
+    aiDebugLog() << "Expansion: started teammate process " << pid << std::endl;
     return true;
+}
+
+void DemoAi::reapSpawnedTeammates()
+{
+    for (std::size_t index = 0; index < _spawnedPids.size();) {
+        pid_t pid = _spawnedPids[index];
+        int status = 0;
+        pid_t result = waitpid(pid, &status, WNOHANG);
+
+        if (result == pid) {
+            aiDebugLog() << "Expansion: teammate process " << pid
+                << " exited" << std::endl;
+            _spawnedPids.erase(_spawnedPids.begin()
+                + static_cast<long>(index));
+            if (_spawnedPlayers > 0)
+                _spawnedPlayers--;
+            continue;
+        }
+        index++;
+    }
 }
 
 void DemoAi::cleanupSpawnedTeammates()
 {
+    reapSpawnedTeammates();
     for (pid_t pid : _spawnedPids) {
         if (pid <= 0)
             continue;
@@ -413,7 +440,8 @@ void DemoAi::cleanupSpawnedTeammates()
 
 bool DemoAi::spawnAvailableTeammates()
 {
-    int missingPlayers = _expansion.missingPlayers() - _spawnedPlayers;
+    reapSpawnedTeammates();
+    int missingPlayers = _expansion.missingPlayers();
     int availableSlots = _expansion.availableSlots();
 
     if (missingPlayers <= 0)
@@ -432,11 +460,11 @@ bool DemoAi::waitForTeamExpansion(int activePlayers, int maxAttempts)
     _coordination.setObjective("expanding_team");
     for (int attempt = 1; attempt <= maxAttempts; attempt++) {
         activePlayers = estimatedActivePlayers();
-        std::cout << "Expansion: checking team capacity (attempt "
+        aiDebugLog() << "Expansion: checking team capacity (attempt "
             << attempt << "/" << maxAttempts << ")" << std::endl;
         if (!_expansion.refreshCapacity(activePlayers))
             return false;
-        std::cout << "Expansion: active " << _expansion.activePlayers()
+        aiDebugLog() << "Expansion: active " << _expansion.activePlayers()
             << ", required " << _expansion.requiredPlayers()
             << ", slots " << _expansion.availableSlots()
             << ", pending eggs " << _expansion.pendingEggs()
@@ -461,6 +489,8 @@ int DemoAi::estimatedActivePlayers() const
     int arrivedPlayers = _coordination.arrivedParticipantCount();
     int spawnedPlayers = _spawnedPlayers + 1;
 
+    if (_canSpawnTeammates)
+        return spawnedPlayers < 1 ? 1 : spawnedPlayers;
     if (activePlayers < arrivedPlayers)
         activePlayers = arrivedPlayers;
     if (activePlayers < spawnedPlayers)
@@ -483,7 +513,7 @@ bool DemoAi::collectResource(const std::string &resource, int amount)
         int food = resourceAmountFromInventory(inventory, "food");
 
         if (resource != "food" && food < 5) {
-            std::cout << "Objective: Food buffer low during resource search"
+            aiDebugLog() << "Objective: Food buffer low during resource search"
                 << std::endl;
             if (!ensureFood())
                 return false;
@@ -491,7 +521,7 @@ bool DemoAi::collectResource(const std::string &resource, int amount)
             currentAmount = resourceAmountFromInventory(inventory, resource);
             continue;
         }
-        std::cout << "Objective: Collecting " << resource << " ("
+        aiDebugLog() << "Objective: Collecting " << resource << " ("
             << currentAmount << "/" << amount << ")" << std::endl;
         if (!searchResource(resource, attempts))
             return fail(resource + " not found");
@@ -500,13 +530,13 @@ bool DemoAi::collectResource(const std::string &resource, int amount)
         if (hasActiveCurrentLevelRequest())
             return true;
         if (!_client.take(resource)) {
-            std::cout << "Objective: Take " << resource
+            aiDebugLog() << "Objective: Take " << resource
                 << " failed, continuing search" << std::endl;
             continue;
         }
         inventory = _client.inventory();
         currentAmount = resourceAmountFromInventory(inventory, resource);
-        std::cout << "Inventory: " << inventory << std::endl;
+        aiDebugLog() << "Inventory: " << inventory << std::endl;
         if (!processCoordination())
             return false;
     }
@@ -534,28 +564,33 @@ bool DemoAi::setCurrentLevelResources()
 {
     int startLevel = _client.currentLevel();
     std::string inventory = _client.inventory();
+    std::string look = _client.look();
+    std::string tile = currentTile(look);
 
-    std::cout << "Inventory: " << inventory << std::endl;
+    aiDebugLog() << "Inventory: " << inventory << std::endl;
+    aiDebugLog() << "Look: " << look << std::endl;
     for (const std::string &resource : resourceNames()) {
         int required = requiredResourceAmountForLevel(startLevel, resource);
+        int missingOnTile = required - tileResourceCount(tile, resource);
 
-        if (resource == "food" || required <= 0)
+        if (resource == "food" || required <= 0 || missingOnTile <= 0)
             continue;
-        if (resourceAmountFromInventory(inventory, resource) < required) {
-            std::cout << "Objective: missing " << resource
+        if (resourceAmountFromInventory(inventory, resource) < missingOnTile) {
+            aiDebugLog() << "Objective: missing " << resource
                 << " before setting resources" << std::endl;
             return false;
         }
     }
     for (const std::string &resource : resourceNames()) {
         int required = requiredResourceAmountForLevel(startLevel, resource);
+        int missingOnTile = required - tileResourceCount(tile, resource);
 
-        if (resource == "food" || required <= 0)
+        if (resource == "food" || required <= 0 || missingOnTile <= 0)
             continue;
-        for (int count = 0; count < required; count++) {
-            std::cout << "Objective: Setting " << resource << std::endl;
+        for (int count = 0; count < missingOnTile; count++) {
+            aiDebugLog() << "Objective: Setting " << resource << std::endl;
             if (!_client.set(resource)) {
-                std::cout << "Objective: Set " << resource
+                aiDebugLog() << "Objective: Set " << resource
                     << " failed, aborting incantation" << std::endl;
                 return false;
             }
@@ -597,11 +632,11 @@ bool DemoAi::shouldCoordinateCurrentLevel()
         && _coordination.activeRequestLevel() == _client.currentLevel())
         return false;
     if (_coordination.hasLowerSameLevelTeammate()) {
-        std::cout << "Coordination: lower same-level teammate found, "
+        aiDebugLog() << "Coordination: lower same-level teammate found, "
             << "waiting as helper" << std::endl;
         return false;
     }
-    std::cout << "Coordination: taking coordinator role for level "
+    aiDebugLog() << "Coordination: taking coordinator role for level "
         << _client.currentLevel() << std::endl;
     return true;
 }
@@ -628,31 +663,31 @@ bool DemoAi::waitAsHelperForCurrentLevel(int level)
         }
         if (_coordination.objective() == "waiting_for_incantation") {
             if (attempt % 20 == 0 && !hasEnoughFoodToWait(4)) {
-                std::cout << "Coordination: low food after arrival, "
+                aiDebugLog() << "Coordination: low food after arrival, "
                     << "replanning" << std::endl;
                 _coordination.resetIncantation();
                 return true;
             }
             if (attempt % 80 == 0) {
-                std::cout << "Coordination: stale arrived request, "
+                aiDebugLog() << "Coordination: stale arrived request, "
                     << "replanning" << std::endl;
                 _coordination.resetIncantation();
                 return true;
             }
         } else if (_coordination.activeRequestId() == 0) {
-            if (attempt % 3 == 0 && !hasEnoughFoodToWait(5)) {
+            if (attempt % 3 == 0 && !hasEnoughFoodToWait(8)) {
                 _coordination.resetIncantation();
                 return true;
             }
         } else {
-            if (attempt % 5 == 0 && !hasEnoughFoodToWait(5)) {
-                std::cout << "Coordination: low food while joining, "
+            if (attempt % 5 == 0 && !hasEnoughFoodToWait(6)) {
+                aiDebugLog() << "Coordination: low food while joining, "
                     << "replanning" << std::endl;
                 _coordination.resetIncantation();
                 return true;
             }
             if (attempt % 80 == 0) {
-                std::cout << "Coordination: stale join request, "
+                aiDebugLog() << "Coordination: stale join request, "
                     << "replanning" << std::endl;
                 _coordination.resetIncantation();
                 return true;
@@ -660,7 +695,7 @@ bool DemoAi::waitAsHelperForCurrentLevel(int level)
         }
         if (attempt % 60 == 0 && _coordination.activeRequestId() == 0
             && !_coordination.hasLowerSameLevelTeammate()) {
-            std::cout << "Coordination: no lower same-level coordinator "
+            aiDebugLog() << "Coordination: no lower same-level coordinator "
                 << "known anymore" << std::endl;
             return true;
         }
@@ -676,7 +711,7 @@ bool DemoAi::coordinateIncantation()
     int startingLevel = _client.currentLevel();
 
     if (_expansion.requiredPlayers() <= 1) {
-        std::cout << "Coordination: one player required, starting incantation"
+        aiDebugLog() << "Coordination: one player required, starting incantation"
             << std::endl;
         return _client.incantation();
     }
@@ -693,14 +728,14 @@ bool DemoAi::coordinateIncantation()
         if (_coordination.activeRequestId() == 0)
             return false;
         if (_coordination.activeRequestId() != _requestId) {
-            std::cout << "Coordination: yielded to another request"
+            aiDebugLog() << "Coordination: yielded to another request"
                 << std::endl;
             return waitAsHelperForCurrentLevel(startingLevel);
         }
-        std::cout << "Coordination: waiting for team (attempt "
+        aiDebugLog() << "Coordination: waiting for team (attempt "
             << attempt << "/" << maxWaitAttempts << ")" << std::endl;
-        if (attempt % 8 == 0 && !hasEnoughFoodToWait(5)) {
-            std::cout << "Coordination: coordinator food buffer low, "
+        if (attempt % 8 == 0 && !hasEnoughFoodToWait(6)) {
+            aiDebugLog() << "Coordination: coordinator food buffer low, "
                 << "replanning" << std::endl;
             _coordination.resetIncantation();
             return false;
@@ -716,9 +751,9 @@ bool DemoAi::coordinateIncantation()
 
 bool DemoAi::runFollower()
 {
-    std::cout << "Objective: Starting follower AI" << std::endl;
+    aiDebugLog() << "Objective: Starting follower AI" << std::endl;
     while (_client.currentLevel() < 2) {
-        std::cout << "Objective: Follower preparing level 2" << std::endl;
+        aiDebugLog() << "Objective: Follower preparing level 2" << std::endl;
         if (!prepareCurrentLevelResources())
             return false;
         if (_client.currentLevel() >= 2)
@@ -726,7 +761,7 @@ bool DemoAi::runFollower()
         if (!coordinateIncantation())
             return false;
     }
-    std::cout << "Objective: Follower switching to active AI" << std::endl;
+    aiDebugLog() << "Objective: Follower switching to active AI" << std::endl;
     _coordination.resetIncantation();
     _isFollower = false;
     _canSpawnTeammates = false;
@@ -738,21 +773,26 @@ bool DemoAi::run()
     try {
         if (_isFollower)
             return runFollower();
-        std::cout << "Objective: Starting continuous level demo"
+        aiDebugLog() << "Objective: Starting continuous level demo"
             << std::endl;
         while (_client.isAlive()) {
             if (_client.currentLevel() > maxIncantationLevel()) {
-                std::cout << "Objective: Maximum level reached, surviving"
+                aiDebugLog() << "Objective: Maximum level reached, surviving"
                     << std::endl;
                 if (!ensureFood() || !processCoordination())
                     break;
                 continue;
             }
-            std::cout << "Objective: Preparing level "
+            aiDebugLog() << "Objective: Preparing level "
                 << _client.currentLevel() + 1 << std::endl;
             int planningLevel = _client.currentLevel();
 
-            if (!ensureTeamCapacity() || !collectCurrentLevelResources()) {
+            if (!ensureTeamCapacity()) {
+                if (!_client.isAlive())
+                    break;
+                return false;
+            }
+            if (!collectCurrentLevelResources()) {
                 if (!_client.isAlive())
                     break;
                 return false;
@@ -777,10 +817,18 @@ bool DemoAi::run()
                 _coordination.resetIncantation();
                 continue;
             }
-            if (!hasEnoughFoodToWait(5))
+            if (!hasEnoughFoodToWait(8))
                 continue;
+            if (!setCurrentLevelResources()) {
+                if (!_client.isAlive())
+                    break;
+                _coordination.resetIncantation();
+                aiDebugLog() << "Objective: resource setup failed, replanning"
+                    << std::endl;
+                continue;
+            }
             if (requiredPlayerCountForLevel(_client.currentLevel()) > 1) {
-                std::cout << "Objective: Gathering participants" << std::endl;
+                aiDebugLog() << "Objective: Gathering participants" << std::endl;
                 if (!coordinateIncantation()) {
                     if (!_client.isAlive())
                         break;
@@ -792,26 +840,18 @@ bool DemoAi::run()
                     continue;
                 }
             }
-            if (!setCurrentLevelResources()) {
-                if (!_client.isAlive())
-                    break;
-                _coordination.resetIncantation();
-                std::cout << "Objective: resource setup failed, replanning"
-                    << std::endl;
-                continue;
-            }
-            std::cout << "Objective: Starting incantation" << std::endl;
+            aiDebugLog() << "Objective: Starting incantation" << std::endl;
             if (!_client.incantation()) {
                 if (!_client.isAlive())
                     break;
                 _coordination.resetIncantation();
-                std::cout << "Objective: incantation rejected, replanning"
+                aiDebugLog() << "Objective: incantation rejected, replanning"
                     << std::endl;
                 continue;
             }
             _coordination.resetIncantation();
         }
-        std::cout << "Objective: AI stopped at level "
+        aiDebugLog() << "Objective: AI stopped at level "
             << _client.currentLevel() << std::endl;
         cleanupSpawnedTeammates();
         return true;

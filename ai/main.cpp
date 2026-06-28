@@ -1,3 +1,4 @@
+#include "AiLog.hpp"
 #include "AiClient.hpp"
 #include "AiProtocol.hpp"
 #include "DemoAi.hpp"
@@ -21,13 +22,13 @@ int main(int ac, char **av)
             isFollower, canSpawnTeammates);
 
         client.connectAndHandshake();
-        std::cout << "Connected to " << args.name << ": "
+        aiDebugLog() << "Connected to " << args.name << ": "
             << client.availableSlots() << " slot(s), map "
             << client.mapWidth() << "x" << client.mapHeight() << std::endl;
         if (!ai.run())
             return 84;
     } catch (const std::exception &error) {
-        std::cerr << "zappy_ai: " << error.what() << std::endl;
+        aiDebugLog() << "zappy_ai: " << error.what() << std::endl;
         return 84;
     }
     return 0;

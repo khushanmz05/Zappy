@@ -1,4 +1,5 @@
 #include "CoordinationState.hpp"
+#include "AiLog.hpp"
 #include "IncantationRules.hpp"
 #include <algorithm>
 #include <iostream>
@@ -78,9 +79,9 @@ static bool moveTowardLookTile(AiClient &client, int tileIndex)
     rowStart = distance * distance;
     offset = tileIndex - rowStart;
     if (offset < distance)
-        return client.left() && client.forward() && client.right();
-    if (offset > distance)
         return client.right() && client.forward() && client.left();
+    if (offset > distance)
+        return client.left() && client.forward() && client.right();
     return client.forward();
 }
 
@@ -142,7 +143,7 @@ bool CoordinationState::requestIncantation(int requestId)
     _arrivedParticipants.push_back(_sender);
     message = makeIncantationRequestMessage(_team, _sender,
         _client.currentLevel(), requestId);
-    std::cout << "Coordination: requesting incantation "
+    aiDebugLog() << "Coordination: requesting incantation "
         << requestId << std::endl;
     if (!_client.broadcast(message))
         return false;
@@ -191,7 +192,7 @@ bool CoordinationState::processPendingBroadcasts()
 
 bool CoordinationState::moveTowardBroadcast(int direction)
 {
-    std::cout << "Coordination: moving toward broadcast direction "
+    aiDebugLog() << "Coordination: moving toward broadcast direction "
         << direction << std::endl;
     if (direction == 0)
         return true;
@@ -227,11 +228,11 @@ bool CoordinationState::maintainFood(int minimumFood)
 
     if (maxAttempts < 10)
         maxAttempts = 10;
-    std::cout << "Coordination: food " << food << std::endl;
+    aiDebugLog() << "Coordination: food " << food << std::endl;
     if (food >= targetFood)
         return true;
     _objective = "searching_food";
-    std::cout << "Coordination: food is low, searching food" << std::endl;
+    aiDebugLog() << "Coordination: food is low, searching food" << std::endl;
     for (int attempt = 1; attempt <= maxAttempts && food < targetFood;
         attempt++) {
         std::string look = _client.look();
@@ -252,7 +253,7 @@ bool CoordinationState::maintainFood(int minimumFood)
             }
             inventory = _client.inventory();
             food = AiClient::foodAmountFromInventory(inventory);
-            std::cout << "Coordination: food " << food << std::endl;
+            aiDebugLog() << "Coordination: food " << food << std::endl;
             continue;
         }
         if (foodTile > 0) {
@@ -293,6 +294,19 @@ int CoordinationState::arrivedParticipantCount() const
 int CoordinationState::knownPlayerCount() const
 {
     return static_cast<int>(_knownTeammates.size()) + 1;
+}
+
+int CoordinationState::knownPlayerCountAtLevel(int level) const
+{
+    int count = 0;
+
+    if (_client.currentLevel() == level)
+        count++;
+    for (const auto &entry : _teammateLevels) {
+        if (entry.second == level)
+            count++;
+    }
+    return count;
 }
 
 bool CoordinationState::participantsReady() const
@@ -383,7 +397,7 @@ bool CoordinationState::confirmArrival()
         return false;
     message = makeArrivedMessage(_team, _sender, _activeRequestId);
     _objective = "waiting_for_incantation";
-    std::cout << "Coordination: arrived for request "
+    aiDebugLog() << "Coordination: arrived for request "
         << _activeRequestId << std::endl;
     return _client.broadcast(message);
 }
@@ -426,14 +440,14 @@ bool CoordinationState::startIncantationIfReady()
     if (!_isCoordinator || _incantationStarted || required == 0)
         return false;
     if (arrivedParticipantCount() < required) {
-        std::cout << "Coordination: waiting for participants ("
+        aiDebugLog() << "Coordination: waiting for participants ("
             << arrivedParticipantCount() << "/" << required << ")"
             << std::endl;
         return true;
     }
     _participantsReady = true;
     _objective = "participants_ready";
-    std::cout << "Coordination: enough participants, ready to start"
+    aiDebugLog() << "Coordination: enough participants, ready to start"
         << std::endl;
     return true;
 }
@@ -455,21 +469,21 @@ bool CoordinationState::handleTeamMessage(
         if (message.level != _client.currentLevel())
             return false;
         if (!shouldAcceptRequest(message)) {
-            std::cout << "Coordination: ignoring lower priority request "
+            aiDebugLog() << "Coordination: ignoring lower priority request "
                 << message.requestId << " from " << message.sender << std::endl;
             return false;
         }
         if (_isCoordinator && _activeRequestId > 0
             && message.requestId != _activeRequestId) {
-            std::cout << "Coordination: yielding to request "
+            aiDebugLog() << "Coordination: yielding to request "
                 << message.requestId << " from " << message.sender << std::endl;
             _arrivedParticipants.clear();
         }
         if (_objective == "waiting_for_incantation"
             && message.requestId == _activeRequestId)
             return false;
-        if (AiClient::foodAmountFromInventory(_client.inventory()) < 5) {
-            std::cout << "Coordination: ignoring request "
+        if (AiClient::foodAmountFromInventory(_client.inventory()) < 6) {
+            aiDebugLog() << "Coordination: ignoring request "
                 << message.requestId << " until food is safe" << std::endl;
             return false;
         }
@@ -480,7 +494,7 @@ bool CoordinationState::handleTeamMessage(
         _isCoordinator = false;
         _incantationStarted = false;
         _objective = "joining_incantation";
-        std::cout << "Coordination: request " << message.requestId
+        aiDebugLog() << "Coordination: request " << message.requestId
             << " from " << message.sender << " direction "
             << broadcast.direction << std::endl;
         if (broadcast.direction == 0) {
@@ -488,7 +502,7 @@ bool CoordinationState::handleTeamMessage(
             return confirmArrival();
         }
         _pendingZeroDirectionRequest = 0;
-        if (!maintainFood(5))
+        if (!maintainFood(6))
             return false;
         if (!moveTowardBroadcast(broadcast.direction))
             return false;
@@ -496,7 +510,16 @@ bool CoordinationState::handleTeamMessage(
     }
     if (message.type == "status") {
         rememberTeammate(message.sender, message.level, message.objective);
-        std::cout << "Coordination: teammate " << message.sender
+        if (_isCoordinator && hasArrivedParticipant(message.sender)
+            && message.objective != "waiting_for_incantation") {
+            _arrivedParticipants.erase(std::remove(_arrivedParticipants.begin(),
+                _arrivedParticipants.end(), message.sender),
+                _arrivedParticipants.end());
+            _participantsReady = false;
+            aiDebugLog() << "Coordination: teammate " << message.sender
+                << " left request " << _activeRequestId << std::endl;
+        }
+        aiDebugLog() << "Coordination: teammate " << message.sender
             << " level " << message.level << " objective "
             << message.objective << std::endl;
         return false;
@@ -511,7 +534,7 @@ bool CoordinationState::handleTeamMessage(
         if (hasArrivedParticipant(message.sender))
             return false;
         _arrivedParticipants.push_back(message.sender);
-        std::cout << "Coordination: teammate " << message.sender
+        aiDebugLog() << "Coordination: teammate " << message.sender
             << " arrived for request " << message.requestId << " ("
             << arrivedParticipantCount() << " participant(s))" << std::endl;
         return startIncantationIfReady();
