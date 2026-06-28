@@ -63,7 +63,6 @@ public:
 private:
     std::size_t index(int x, int y) const;
     int getResourceTarget(std::size_t resource) const;
-    int countResource(std::size_t resource) const;
     std::pair<int, int> addRandomResource(std::size_t resource);
 
     std::set<std::pair<int, int>> _incantations;
