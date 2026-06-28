@@ -66,7 +66,7 @@ check_binaries()
 {
     if [ ! -x "$SERVER" ] || [ ! -x "$GUI" ] || [ ! -x "$AI" ]; then
         echo "Some binaries are missing. Building project..."
-        make || fail "build failed"
+        make zappy_server zappy_gui zappy_ai || fail "build failed"
     fi
 }
 
@@ -168,7 +168,8 @@ start_ai_players()
 
         while [ "$player" -le "$count" ]; do
             echo "Starting AI: team=$team player=$player"
-            "$AI" -p "$port" -n "$team" -h "$HOST" \
+            env -u ZAPPY_AI_AUTOSPAWN -u ZAPPY_AI_TEAMMATE \
+                "$AI" -p "$port" -n "$team" -h "$HOST" \
                 >"$LOG_DIR/ai_${team}_${player}.log" 2>&1 &
             PIDS+=("$!")
             player=$((player + 1))
@@ -209,15 +210,16 @@ trap cleanup EXIT INT TERM
 
 echo "=============================="
 echo "       Zappy Launcher"
+echo "  recommended: 2 teams, 6 AI/team, 6 slots, f=500"
 echo "=============================="
 echo
 
 check_binaries
 
-PORT=$(ask_value "Server port" "4256")
+PORT=$(ask_value "Server port" "4242")
 WIDTH=$(ask_value "Map width" "10")
 HEIGHT=$(ask_value "Map height" "10")
-FREQUENCY=$(ask_value "Game frequency" "10")
+FREQUENCY=$(ask_value "Game frequency" "500")
 TEAM_NUMBER=$(ask_value "Number of teams" "2")
 
 is_positive_integer "$PORT" || fail "port must be a positive integer"
@@ -234,7 +236,7 @@ MAX_PLAYERS=0
 for ((i = 1; i <= TEAM_NUMBER; i++)); do
     DEFAULT_TEAM="team${i}"
     TEAM_NAME=$(ask_value "Team $i name" "$DEFAULT_TEAM")
-    PLAYER_COUNT=$(ask_value "AI players for $TEAM_NAME" "2")
+    PLAYER_COUNT=$(ask_value "AI players for $TEAM_NAME" "6")
 
     [ -n "$TEAM_NAME" ] || fail "team name cannot be empty"
     is_non_negative_integer "$PLAYER_COUNT" ||

@@ -97,6 +97,8 @@ void AiCommandExecutor::execute(Client &client, const Command &command)
         response = broadcast(client, command.getArgument());
     else if (command.getType() == CommandType::ConnectNbr)
         response = connectNbr(client);
+    else if (command.getType() == CommandType::Fork)
+        response = forkPlayer(client);
     client.output().append(response);
 }
 
@@ -113,12 +115,73 @@ std::string AiCommandExecutor::inventory(const Client &client) const
     return response + "]\n";
 }
 
+static int orientedForwardX(int orientation)
+{
+    if (orientation == 2)
+        return 1;
+    if (orientation == 4)
+        return -1;
+    return 0;
+}
+
+static int orientedForwardY(int orientation)
+{
+    if (orientation == 1)
+        return -1;
+    if (orientation == 3)
+        return 1;
+    return 0;
+}
+
+static int orientedLeftX(int orientation)
+{
+    if (orientation == 1)
+        return -1;
+    if (orientation == 3)
+        return 1;
+    return 0;
+}
+
+static int orientedLeftY(int orientation)
+{
+    if (orientation == 2)
+        return -1;
+    if (orientation == 4)
+        return 1;
+    return 0;
+}
+
+static int wrapLookCoordinate(int value, int limit)
+{
+    while (value < 0)
+        value += limit;
+    while (value >= limit)
+        value -= limit;
+    return value;
+}
+
 std::string AiCommandExecutor::look(const Client &client) const
 {
     const PlayerState &player = client.player();
-    const Tile &tile = _world.getTile(player.x, player.y);
+    std::string response = "[";
+    int forwardX = orientedForwardX(player.orientation);
+    int forwardY = orientedForwardY(player.orientation);
+    int leftX = orientedLeftX(player.orientation);
+    int leftY = orientedLeftY(player.orientation);
 
-    return "[" + tileContent(tile) + "]\n";
+    for (int distance = 0; distance <= player.level; ++distance) {
+        for (int lateral = -distance; lateral <= distance; ++lateral) {
+            int x = player.x + forwardX * distance + leftX * lateral;
+            int y = player.y + forwardY * distance + leftY * lateral;
+
+            x = wrapLookCoordinate(x, _world.getWidth());
+            y = wrapLookCoordinate(y, _world.getHeight());
+            if (distance != 0 || lateral != 0)
+                response += ", ";
+            response += tileContent(_world.getTile(x, y));
+        }
+    }
+    return response + "]\n";
 }
 
 std::string AiCommandExecutor::move(Client &client, CommandType type)
@@ -265,11 +328,34 @@ int AiCommandExecutor::getConnectedPlayers(const std::string &team) const
     return connected;
 }
 
+std::string AiCommandExecutor::forkPlayer(Client &client)
+{
+    const PlayerState &player = client.player();
+    Egg egg;
+    int nextId = 1;
+
+    for (const Egg &existing : _world.getEggs()) {
+        if (existing.id >= nextId)
+            nextId = existing.id + 1;
+    }
+    egg.id = nextId;
+    egg.team = player.team;
+    egg.x = player.x;
+    egg.y = player.y;
+    egg.alive = true;
+    _world.getEggs().push_back(egg);
+    return "ok\n";
+}
+
 std::string AiCommandExecutor::connectNbr(const Client &client) const
 {
     int available = _config.clientsNb
         - getConnectedPlayers(client.player().team);
 
+    for (const Egg &egg : _world.getEggs()) {
+        if (egg.alive && egg.team == client.player().team)
+            available++;
+    }
     if (available < 0)
         available = 0;
     return std::to_string(available) + "\n";
