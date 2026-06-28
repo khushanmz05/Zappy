@@ -167,6 +167,7 @@ Logs are saved to `logs/launcher/` for each process.
 ├── launch_game     # Launcher script
 └── Makefile
 
+```
 ---
 
 ## GUI Protocol
