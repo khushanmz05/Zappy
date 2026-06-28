@@ -12,7 +12,7 @@
 class GuiProtocol {
 public:
     static std::string handleCommand(Config &config, const World &world,
-                                     const std::vector<PlayerState> &players, const std::string &line);
+                                     std::vector<PlayerState> &players, const std::string &line);
 
 private:
     enum class CommandType {
@@ -25,6 +25,8 @@ private:
         Ppo,
         Plv,
         Pin,
+        Jfk,
+        Jee,
         Unknown
     };
 
@@ -44,6 +46,10 @@ private:
     static std::string handlePin(const std::vector<PlayerState> &players,
         const std::string &line);
     static std::string handleSst(Config &config, const std::string &line);
+    static std::string handleJfk(std::vector<PlayerState> &players,
+        const std::string &line);
+    static std::string handleJee(std::vector<PlayerState> &players,
+        const std::string &line);
 
     static bool parseBct(const Config &config, const std::string &line,
         int &x, int &y);
