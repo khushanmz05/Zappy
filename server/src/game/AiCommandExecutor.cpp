@@ -3,6 +3,11 @@
 
 #include <array>
 #include <vector>
+#include "AiCommandExecutor.hpp"
+#include "GuiBroadcaster.hpp"
+
+#include <array>
+#include <vector>
 
 struct IncantationRequirement {
     int players;

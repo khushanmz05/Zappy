@@ -293,10 +293,10 @@ std::string GuiProtocol::handleJee(std::vector<PlayerState> &players,
     return "jee #" + std::to_string(id) + "\n";
 }
 
-std::string GuiProtocol::handleCommand(Config &config, const World &world,
-                                       std::vector<PlayerState> &players, const std::string &line)
+std::string GuiProtocol::handleCommand(const Config &config, const World &world,
+    const std::vector<PlayerState> &players, const std::string &line)
 {
-    switch (getCommandType(line)) {
+    switch (getCommandType(getCommandName(line))) {
         case CommandType::Msz:
             return handleMsz(config);
         case CommandType::Bct:
@@ -307,18 +307,12 @@ std::string GuiProtocol::handleCommand(Config &config, const World &world,
             return handleTna(config);
         case CommandType::Sgt:
             return handleSgt(config);
-        case CommandType::Sst:
-            return handleSst(config, line);
         case CommandType::Ppo:
             return handlePpo(players, line);
         case CommandType::Plv:
             return handlePlv(players, line);
         case CommandType::Pin:
             return handlePin(players, line);
-        case CommandType::Jfk:
-            return handleJfk(players, line);
-        case CommandType::Jee:
-            return handleJee(players, line);
         default:
             return "suc\n";
     }

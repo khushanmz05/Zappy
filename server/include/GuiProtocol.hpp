@@ -11,8 +11,8 @@
 
 class GuiProtocol {
 public:
-    static std::string handleCommand(Config &config, const World &world,
-                                     std::vector<PlayerState> &players, const std::string &line);
+    static std::string handleCommand(const Config &config, const World &world,
+        const std::vector<PlayerState> &players, const std::string &line);
 
 private:
     enum class CommandType {

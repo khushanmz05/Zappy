@@ -209,6 +209,16 @@ void Server::handleAiCommand(Client &client, const std::string &line)
 
 void Server::handleGuiCommand(Client &client, const std::string &line)
 {
+    if (line.rfind("jee", 0) == 0 || line.rfind("jfk", 0) == 0) {
+        // parse #id
+        // find real player in _clients
+        // set player().skin
+        // send/broadcast "jee #id\n" or "jfk #id\n"
+        return;
+    }
+
+    std::vector<PlayerState> players = GuiBroadcaster::getPlayers(_clients);
+
     client.output().append(GuiProtocol::handleCommand(_config, _world,
                                                       GuiBroadcaster::getPlayers(_clients), line));
 }
