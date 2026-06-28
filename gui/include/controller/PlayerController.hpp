@@ -29,6 +29,9 @@ private:
     void handlePgt(std::istringstream &iss);
     void handlePdr(std::istringstream &iss);
     void handlePdi(std::istringstream &iss);
+    void handlePbc(std::istringstream &iss);
+    void handlePex(std::istringstream &iss);
+    void handlePfk(std::istringstream &iss);
 
     std::map<int, Player> _players;
     std::map<std::string, sf::Color> _teamColors;
